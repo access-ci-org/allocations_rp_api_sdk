@@ -31,7 +31,7 @@ sdk/
   pyproject.toml            hatchling; runtime deps httpx + pydantic only
   spec/openapi.json         pinned spec snapshot (see spec/README.md)
   scripts/generate_models.py
-  src/allocations_rp_api/
+  src/allocations_rp_api_sdk/
     __init__.py             Client, AsyncClient, errors, Page, __version__
     _config.py              settings resolution (args, then environment)
     _transport.py           sync/async httpx wrappers: auth, retries, error mapping
@@ -54,12 +54,12 @@ sdk/
   docs/                     quickstart, concepts, generated API reference
 ```
 
-Distribution name `allocations-rp-api`, import name `allocations_rp_api`.
+Distribution name `allocations-rp-api-sdk`, import name `allocations_rp_api_sdk`.
 
 ## Client and configuration
 
 ```python
-from allocations_rp_api import Client
+from allocations_rp_api_sdk import Client
 
 rp = Client()  # RP_API_URL, RP_API_SITE, RP_API_KEY from the environment
 rp = Client(base_url="https://rp-api.example.org", site="NCSA", api_key=key)
@@ -73,7 +73,7 @@ rp = Client(base_url="https://rp-api.example.org", site="NCSA", api_key=key)
   at construction with a clear message, not on the first request.
 - `XA-SITE` and `XA-API-KEY` are attached by the transport. The key is never
   logged, never in `repr()`, and never in exception text.
-- `User-Agent: allocations-rp-api/<version> (api <API_VERSION>)`.
+- `User-Agent: allocations-rp-api-sdk/<version> (api <API_VERSION>)`.
 - Context manager closes the underlying `httpx.Client`; callers may pass their
   own `httpx.Client` for proxies, TLS settings or test transports.
 - `rp.me()` returns site identity, capabilities and effective collection
@@ -134,7 +134,7 @@ its operator) decides what to do with a changed record.
   action's `resources[]` entry, an allocation's `allocating_action`, or a
   decline preview's `source_revision`).
 - Every mapping, username and RP-state write takes `idempotency_key`. The
-  default is `None` (no header). `allocations_rp_api.new_idempotency_key()` returns a UUID
+  default is `None` (no header). `allocations_rp_api_sdk.new_idempotency_key()` returns a UUID
   for callers who persist it before the first attempt; the reference
   implementation does exactly that.
 - Notification acknowledgements take `notification_version`, required where
@@ -267,7 +267,7 @@ Each phase is usable on its own.
 
 ## Open questions
 
-1. PyPI: confirm `allocations-rp-api` is available and who owns the project.
+1. PyPI: confirm `allocations-rp-api-sdk` is available and who owns the project.
 2. GitHub home: an ACCESS-CI organization repo alongside the service?
 3. License: amieclient is Apache-2.0; same here?
 4. Minimum Python: 3.10 proposed (the service itself needs 3.12).

@@ -1,4 +1,4 @@
-# allocations-rp-api documentation
+# allocations-rp-api-sdk documentation
 
 Placeholder. Planned pages (see ../PLAN.md):
 
