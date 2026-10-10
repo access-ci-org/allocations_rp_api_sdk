@@ -217,21 +217,28 @@ and parse responses; only the transport differs.
 
 ## Prerequisites in the service repo (Phase 0)
 
-These improve every generated client and are small:
+Done in the service working tree (not yet committed there):
 
-1. Explicit `operationId`s. The current ones are FastAPI's defaults
-   (`get_users_v1_users_get`), which generate unreadable names.
-2. A response schema for every operation, including the task and notification
-   item types, so nothing generates as `dict`.
-3. `servers` metadata and a description per tag.
-4. Bump `info.version` when the contract changes, so the SDK can state the
-   version it targets.
+1. Explicit `operationId`s from one table, `OPERATION_IDS` in
+   `shared/docs.py` (`list_users`, `update_project_account`,
+   `acknowledge_modified_user_notification`, ...). App startup fails if a
+   route has none.
+2. Envelope components named after their item (`UserCollection`,
+   `UserDetailDocument`, `EditableUserDetailDocument`) instead of
+   `CollectionResponse_UserResponse_` (`shared/openapi.py`).
+3. Accurate per-operation contracts: `Expected-Revision` and 428 appear only
+   on PATCH, DELETE and the resource-user-state PUT; reads list no 409; the
+   unreachable 405 is gone.
+4. Every tag described (adds "Write guidance").
+
+Still open: `servers` metadata (needs the public URLs) and a version policy
+for `info.version`. Every operation already had a typed response schema.
 
 ## Delivery phases
 
 Each phase is usable on its own.
 
-1. **Phase 0, spec hardening** (service repo): the items above.
+1. **Phase 0, spec hardening** (service repo): the items above; mostly done.
 2. **Phase 1, core and the user loop**: config, sync transport, errors,
    `Page`/`iter`/`drain`, generated models; `site`, `users`, `users.maps`,
    `resource_user_accounts`, `resource_user_states`, `resource_user_summary`,
