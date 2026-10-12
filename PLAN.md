@@ -111,12 +111,17 @@ to read one, each matching a pattern the contract prescribes:
 
 Rules the SDK enforces:
 
-- Iteration always sends a `limit` (default 200, clamped to the effective max
-  from `/v1/me` when known). Unlimited responses are streamed by the server
-  and can end as truncated JSON after the first batch; the SDK never relies on
-  them implicitly. A caller can still request one explicitly with
-  `limit=None` on `list()`; a JSON decode failure then raises
-  `IncompleteResponseError` instead of returning partial data.
+- `list()`, `iter()` and `drain()` send a `limit` unless the caller passes
+  `limit=None`, clamped to the effective max from `/v1/me` when known. The
+  default page size matches the server's streaming threshold:
+  1000, or 500 when `user_history` or `project_history` is requested. The
+  server streams any result over that size, whether or not `limit` was sent,
+  and a streamed body can end as truncated JSON after the first batch; at the
+  default size every page is buffered, so a failure returns an error status
+  instead of a cut-off body. A caller can still get a streamed response
+  explicitly with `list(limit=None)` or a large `limit`; a JSON decode failure
+  or a body without `pagination` then raises `IncompleteResponseError` instead
+  of returning partial data, and the caller should retry.
 - `drain()` takes a skip set. Items the caller could not finish are counted and
   the next request uses `offset = skipped`, so a persistent failure never turns
   into a busy loop. An unchanged batch with nothing processed stops the drain.
