@@ -1,6 +1,6 @@
 [project]
 name = "allocations-rp-api-sdk"
-version = "0.0.1"
+version = "0.1.0"
 description = "Python SDK for the ACCESS Allocations RP API"
 readme = "README.md"
 requires-python = ">=3.10"
@@ -14,6 +14,7 @@ dev = [
     "pytest>=8",
     "respx>=0.21",
     "datamodel-code-generator>=0.26",
+    "black>=24",
 ]
 
 [build-system]
@@ -25,3 +26,4 @@ packages = ["src/allocations_rp_api_sdk"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["scripts"]

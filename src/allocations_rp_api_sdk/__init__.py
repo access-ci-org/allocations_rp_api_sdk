@@ -1,9 +1,30 @@
 """Python SDK for the ACCESS Allocations RP API.
 
-Nothing is implemented yet; see PLAN.md at the repository root.
+``Client`` and ``AsyncClient`` expose every operation of the API as a typed
+method grouped by resource; see the README and ``docs/`` for usage.
 """
 
-__version__ = "0.0.1"
+from . import errors, models
+from ._base import RPModel
+from ._client import AsyncClient, Client
+from ._paging import AsyncPage, Page
+from ._revisions import new_idempotency_key, revision_of
+from ._sentinels import NOT_GIVEN
+from ._version import API_VERSION, __version__
+from .errors import *  # noqa: F403
 
-# The API version this SDK release targets (openapi.json ``info.version``).
-API_VERSION = "0.1.0"
+__all__ = [
+    "API_VERSION",
+    "AsyncClient",
+    "AsyncPage",
+    "Client",
+    "NOT_GIVEN",
+    "Page",
+    "RPModel",
+    "__version__",
+    "errors",
+    "models",
+    "new_idempotency_key",
+    "revision_of",
+    *errors.__all__,
+]

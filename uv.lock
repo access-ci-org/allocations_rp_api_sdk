@@ -8,7 +8,7 @@ resolution-markers = [
 
 [[package]]
 name = "allocations-rp-api-sdk"
-version = "0.0.1"
+version = "0.1.0"
 source = { editable = "." }
 dependencies = [
     { name = "httpx" },
@@ -17,6 +17,7 @@ dependencies = [
 
 [package.dev-dependencies]
 dev = [
+    { name = "black" },
     { name = "datamodel-code-generator" },
     { name = "pytest" },
     { name = "respx" },
@@ -30,6 +31,7 @@ requires-dist = [
 
 [package.metadata.requires-dev]
 dev = [
+    { name = "black", specifier = ">=24" },
     { name = "datamodel-code-generator", specifier = ">=0.26" },
     { name = "pytest", specifier = ">=8" },
     { name = "respx", specifier = ">=0.21" },
