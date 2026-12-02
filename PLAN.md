@@ -1,7 +1,7 @@
 # RP API Python SDK: implementation plan
 
-Status: plan, October 9, 2026. Nothing below is built yet beyond the package
-skeleton.
+Status: implemented as 0.1.0 (see the end of this file for what differs from the
+plan). The text below is the design the implementation follows.
 
 This plan carries forward the proposal published in the service's developer
 guide (`docs/developers_guide/python-sdk.html` in the rp_api repo) and updates
@@ -278,3 +278,35 @@ Each phase is usable on its own.
 4. Minimum Python: 3.10 proposed (the service itself needs 3.12).
 5. Should `drain()` live on the SDK, or only in the reference implementation?
    Proposed: SDK, since every automation client needs the offset-0 rule.
+
+## Status of 0.1.0
+
+Built: the full surface (all 91 operations plus the 9 sandbox-only ones), sync
+and async clients, retries, `Page`/`iter`/`drain`, the revision and idempotency
+helpers, a generator that fails on an unmapped spec operation, and tests for
+every operation on both clients.
+
+Differences from the plan above:
+
+- Request bodies are keyword arguments, not request models, so there are no
+  request models to forbid extras on; the API stays the validator.
+- No hand-written `StrEnum`s: values the spec restricts are `Literal` types, and
+  response models accept values the SDK does not know yet.
+- Editable detail reads keep their revision privately; pass the record itself as
+  `expected_revision` (or use `revision_of`) rather than reading
+  `record.write_revision`.
+- Added `MethodNotAllowedError`, `ResponseValidationError` and
+  `ConfigurationError` to the error tree.
+- `tasks.todo` and `notifications.summary` are single `Page` methods.
+- Python is pinned to 3.12 for development (`.python-version`); the package
+  supports 3.10 and later.
+- `me()` is one hand-written method on the client, not `site.me`; it caches the
+  page-size maxima, and the first default-limit collection call reads it once.
+- A `Retry-After` longer than the backoff cap raises instead of sleeping, and
+  redirects are never followed, so the API key is not forwarded.
+- `merged_users.acknowledge` takes no `notification_version`; the others take
+  the record or an id with the version, and a record of another type is a
+  `TypeError`.
+- Operation facts (body, revision, kind) are enums in `_operation.py`; the
+  sentinels `NOT_GIVEN` and `DEFAULT_LIMIT` are members of one `Sentinel` enum.
+- `errors.FieldError` is the generated model, re-exported.
