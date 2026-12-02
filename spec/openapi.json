@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Allocations RP API",
-    "description": "API for retrieving allocation, project, publication, and user data for\nResource Providers (RPs).\n\n> **Large results are streamed.** A collection with more than 1000 rows (500\n> when `user_history` or `project_history` is included) is sent as a stream:\n> the 200 status and headers go out before the body is complete. If the\n> server fails part-way, the connection closes and the body is cut off: it is\n> not valid JSON and lacks the trailing `pagination` and `links`. A 200 alone\n> does not mean you have the full result. Parse the entire body, check that\n> `pagination` is present, and retry if either fails. Results of 1000 rows or\n> fewer (500 with history) are never streamed and carry `Content-Length`. To\n> avoid streaming entirely, send `limit` of 1000 or less (500 with history)\n> and follow `links.next`.\n\n### Collections\n\n- Collections return `{data, pagination, links}`; details and successful\n  commands return `{data}`.\n- **Paging.** Without `limit`, a collection returns every matching record after\n  `offset` (`pagination.limit` is null, `has_more` is false). Send `limit`\n  to page. Deployment policy may set a default or\n  maximum per collection; `GET /me` reports it. Follow `links.next` until\n  it's null; links keep your filters, sort and extras, without credentials.\n  An offset past the end returns empty `data` (and the total, if asked).\n- **Totals.** `include_total=true` counts unique matching records; otherwise\n  `total` is null.\n- **Consistency.** Counts, records, extras and notification versions in one\n  request share one read snapshot. Separate requests don't.\n- **Sorting.** Text sorts ignore case, nulls sort last in either direction,\n  and ties use ascending IDs. Defaults: users by last and first name,\n  projects by grant number, resources by name, publications by most recently\n  modified, queues and other records by ID, summaries by identifier. An\n  unsupported sort key returns 422.\n- **Streaming.** Streaming depends on the size of the result, not on whether\n  `limit` was sent. Up to 1000 rows (500 with `user_history` or\n  `project_history`) are buffered and sent with `Content-Length`; a larger\n  result is streamed in batches of that size, and its `pagination` and\n  `links` follow `data`. A streamed collection that fails after its first\n  batch ends as incomplete JSON without `pagination`: parse the whole body\n  and retry if it fails or `pagination` is missing.\n- **Working a queue.** When processing removes items, requery from offset\n  zero. Acknowledge only the exact notification version you read.\n\n### Errors\n\n- Every error returns `{code, message, field_errors, request_id}`. Field\n  errors give `location` (query, path, body or header, then the field\n  path), `code` and `message`.\n- Every response has a server-generated `X-Request-ID`; on errors it matches\n  `request_id`.\n- Branch on `code`, not message text:\n    - 400 `missing_credentials`\n    - 403 `invalid_credentials`, `site_forbidden`\n    - 404 `not_found` (unknown or another site's record)\n    - 409 `duplicate_record`, `integrity_conflict`,\n      `notification_version_conflict`\n    - 422 `validation_error`\n    - 500 `internal_error`\n    - 503 `service_unavailable`\n- SQL, connection details and rejected values are never returned.\n\n### Revisions and retries\n\n- **Revision.** Every PATCH and DELETE, and a PUT that replaces an existing\n  resource user state, needs `Expected-Revision`: copy `meta.write_revision`\n  from the record's detail GET (or `write_revision` from a task queue item).\n  Missing returns 428 `write_revision_required`; stale returns 409\n  `write_revision_conflict`. It isn't an ETag. Creating a mapping or username\n  with POST needs none.\n- **Retries.** An optional `Idempotency-Key` replays a successful result for\n  24 hours, per site and operation. Reusing a key with a different payload,\n  target, extras or revision returns 409 `idempotency_key_conflict`. A replay\n  doesn't repeat emails or history.\n- **Help before writing.** `GET .../write-actions` on a record lists the\n  actions you can take, their fields, and whether your site may perform\n  them. It's optional and changes nothing.\n- **Notifications.** Acknowledgements send `notification_version`, not\n  `Expected-Revision`.",
+    "description": "API for retrieving allocation, project, publication, and user data for\nResource Providers (RPs).\n\n> **Large results are streamed.** A collection with more than 1000 rows (500\n> when `user_history` or `project_history` is included) is sent as a stream:\n> the 200 status and headers go out before the body is complete. If the\n> server fails part-way, the connection closes and the body is cut off: it is\n> not valid JSON and lacks the trailing `pagination` and `links`. A 200 alone\n> does not mean you have the full result. Parse the entire body, check that\n> `pagination` is present, and retry if either fails. Results of 1000 rows or\n> fewer (500 with history) are never streamed and carry `Content-Length`. To\n> avoid streaming entirely, send `limit` of 1000 or less (500 with history)\n> and follow `links.next`.\n\n### Collections\n\n- Collections return `{data, pagination, links}`; details and successful\n  commands return `{data}`.\n- **Paging.** Without `limit`, a collection returns every matching record after\n  `offset` (`pagination.limit` is null, `has_more` is false). Send `limit`\n  to page. Deployment policy may set a default or\n  maximum per collection; `GET /me` reports it. Follow `links.next` until\n  it's null; links keep your filters, sort and extras, without credentials.\n  An offset past the end returns empty `data` (and the total, if asked).\n- **Totals.** `include_total=true` counts unique matching records; otherwise\n  `total` is null.\n- **Consistency.** Counts, records, extras and notification versions in one\n  request share one read snapshot. Separate requests don't.\n- **Sorting.** Text sorts ignore case, nulls sort last in either direction,\n  and ties use ascending IDs. Defaults: users by last and first name,\n  projects by grant number, resources by name, publications by most recently\n  modified, queues and other records by ID, summaries by identifier. An\n  unsupported sort key returns 422.\n- **Streaming.** Streaming depends on the size of the result, not on whether\n  `limit` was sent. Up to 1000 rows (500 with `user_history` or\n  `project_history`) are buffered and sent with `Content-Length`; a larger\n  result is streamed in batches of that size, and its `pagination` and\n  `links` follow `data`. A streamed collection that fails after its first\n  batch ends as incomplete JSON without `pagination`: parse the whole body\n  and retry if it fails or `pagination` is missing.\n- **Working a queue.** When processing removes items, requery from offset\n  zero. Acknowledge only the exact notification version you read.\n\n### Errors\n\n- Every error returns `{code, message, field_errors, request_id}`. Field\n  errors give `location` (query, path, body or header, then the field\n  path), `code` and `message`.\n- Every response has a server-generated `X-Request-ID`; on errors it matches\n  `request_id`.\n- Branch on `code`, not message text:\n    - 400 `missing_credentials`\n    - 403 `invalid_credentials`, `site_forbidden`\n    - 404 `not_found` (unknown or another site's record)\n    - 409 `duplicate_record`, `integrity_conflict`, `account_declined`,\n      `notification_version_conflict`\n    - 422 `validation_error`\n    - 500 `internal_error`\n    - 503 `service_unavailable`\n- SQL, connection details and rejected values are never returned.\n\n### Revisions and retries\n\n- **Revision.** Every PATCH and DELETE, and a PUT that replaces an existing\n  resource user state, needs `Expected-Revision`: copy `meta.write_revision`\n  from the record's detail GET (or `write_revision` from a task queue item).\n  Missing returns 428 `write_revision_required`; stale returns 409\n  `write_revision_conflict`. It isn't an ETag. Creating a mapping or username\n  with POST needs none.\n- **Retries.** An optional `Idempotency-Key` replays a successful result for\n  24 hours, per site and operation. Reusing a key with a different payload,\n  target, extras or revision returns 409 `idempotency_key_conflict`. A replay\n  doesn't repeat emails or history.\n- **Help before writing.** `GET .../write-actions` on a record lists the\n  actions you can take, their fields, and whether your site may perform\n  them. It's optional and changes nothing.\n- **Notifications.** Acknowledgements send `notification_version`, not\n  `Expected-Revision`.",
     "version": "0.1.0"
   },
   "paths": {
@@ -159,7 +159,7 @@
           "ACTIONS"
         ],
         "summary": "Answer an action resource",
-        "description": "Record your answer on one action resource. Allocations RP API sites only.\n\n**`rp_state`**\n\n- `provisioned`: applied.\n- `declined`: you will not apply it.\n- `on-hold`: waiting on something.\n- `in-progress`: being worked on, so the user can see that.\n- `pending`: undo a mistaken answer.\n\n`reason` is optional and replaced on every call.\n\n**Effect:** the item leaves `/tasks/new_allocations` or\n`/tasks/new_actions`. On-hold items come back with\n`include_on_hold=true`, in-progress ones with\n`include_in_progress=true`. Repeating the same state only updates\n`rp_state_updated_at`. Every change is kept in the history.\n\n**Returns** the action resource with its `action_id`, `action_type` and\n`operation`.\n\n**Errors:** 404 if it isn't on one of your resources; 422 for an\nunknown state.\n\n### Revisions and retries\n\n- **Revision.** Every PATCH and DELETE, and a PUT that replaces an existing\n  resource user state, needs `Expected-Revision`: copy `meta.write_revision`\n  from the record's detail GET (or `write_revision` from a task queue item).\n  Missing returns 428 `write_revision_required`; stale returns 409\n  `write_revision_conflict`. It isn't an ETag. Creating a mapping or username\n  with POST needs none.\n- **Retries.** An optional `Idempotency-Key` replays a successful result for\n  24 hours, per site and operation. Reusing a key with a different payload,\n  target, extras or revision returns 409 `idempotency_key_conflict`. A replay\n  doesn't repeat emails or history.\n- **Help before writing.** `GET .../write-actions` on a record lists the\n  actions you can take, their fields, and whether your site may perform\n  them. It's optional and changes nothing.\n- **Notifications.** Acknowledgements send `notification_version`, not\n  `Expected-Revision`.",
+        "description": "Record your answer on one action resource. Allocations RP API sites only.\n\n**`rp_state`**\n\n- `provisioned`: applied.\n- `declined`: you will not apply it.\n- `on-hold`: waiting on something.\n- `in-progress`: being worked on, so the user can see that.\n- `pending`: undo a mistaken answer.\n\n`reason` is replaced on every call. It's required with `declined`\nand optional otherwise.\n\n**Effect:** the item leaves `/tasks/new_allocations` or\n`/tasks/new_actions`. On-hold items come back with\n`include_on_hold=true`, in-progress ones with\n`include_in_progress=true`. Repeating the same state only updates\n`rp_state_updated_at`. Every change is kept in the history.\n\n**Account:** answering the allocating action (`kind` = `allocation`)\nalso answers its account.\n\n- `provisioned`: a `pending` account becomes `active` (reason\n  `allocation provisioned`). An account you've already answered\n  keeps its state.\n- `declined`: unless you have the account `active`, it becomes\n  `declined` with your reason, and its\n  other pending, on-hold and in-progress action resources are\n  declined too, as with `PATCH /project_accounts`. An `active`\n  account is untouched, so you can decline a renewal while the\n  current allocation runs.\n\n**Declining** queues a ticket for ACCESS staff with your reason\n(`central_effect` = `ticket_queued`); the action stays listed in\n`/tasks/exceptions` until they resolve it or you change your answer.\n\n**Returns** the action resource with its `action_id`, `action_type`,\n`operation` and `central_effect`.\n\n**Errors:** 404 if it isn't on one of your resources; 409\n`account_declined` when you report `provisioned` on an account you\nhave `declined` (take the account back with `PATCH\n/project_accounts` first); 422 for an unknown state or a missing\n`reason`.\n\n### Revisions and retries\n\n- **Revision.** Every PATCH and DELETE, and a PUT that replaces an existing\n  resource user state, needs `Expected-Revision`: copy `meta.write_revision`\n  from the record's detail GET (or `write_revision` from a task queue item).\n  Missing returns 428 `write_revision_required`; stale returns 409\n  `write_revision_conflict`. It isn't an ETag. Creating a mapping or username\n  with POST needs none.\n- **Retries.** An optional `Idempotency-Key` replays a successful result for\n  24 hours, per site and operation. Reusing a key with a different payload,\n  target, extras or revision returns 409 `idempotency_key_conflict`. A replay\n  doesn't repeat emails or history.\n- **Help before writing.** `GET .../write-actions` on a record lists the\n  actions you can take, their fields, and whether your site may perform\n  them. It's optional and changes nothing.\n- **Notifications.** Acknowledgements send `notification_version`, not\n  `Expected-Revision`.",
         "operationId": "update_action_resource",
         "security": [
           {
@@ -235,7 +235,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ActionResourceDetailDocument"
+                  "$ref": "#/components/schemas/ActionResourceWriteDocument"
                 }
               }
             }
@@ -5618,7 +5618,7 @@
           "PROJECTS"
         ],
         "summary": "Map a project to the site",
-        "description": "Record your own `rp_project_id` for a central project, the write side of `/tasks/unmapped_projects`.\nEach site holds at most one mapping per project.",
+        "description": "Record your own `rp_project_id` for a central project, the write side of `/tasks/unmapped_projects`.\nEach site holds at most one mapping per project. Mapping acknowledges the project as it\nstands, so it raises no `modified_projects` notice.",
         "operationId": "create_project_map",
         "security": [
           {
@@ -6361,6 +6361,16 @@
               "default": false,
               "title": "Publications"
             }
+          },
+          {
+            "name": "secondary_fields_of_science",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Secondary Fields Of Science"
+            }
           }
         ],
         "responses": {
@@ -6491,7 +6501,7 @@
           "PROJECTS"
         ],
         "summary": "List projects",
-        "description": "The projects your organization has a record of: an account on one of\nyour resources or a mapping to your own project ID. Sorted by grant number, then project ID; page\nwith `offset` and `limit`.\n\n**Find projects.** All filters you send must match.\n\n- `project_id` (central ID), `rp_project_id` (your ID for the\n  project), `grant_number`: exact match.\n- `title`: case-insensitive substring; wildcard characters are\n  literal.\n- `pi_person_id`: the PI. `member_person_id`: anyone on the roster,\n  as `/project_users` lists it, including past and removed members.\n- `central_username` (ACCESS username), `resource_username` (a\n  username on one of your resources), `email`: the PI's; full,\n  case-insensitive match, wildcard characters are literal.\n- `pi_name`: the PI's first and last names only. Every word must match\n  part of a name, in any order, case-insensitively. Blank searches are\n  ignored.\n- `resource_id`: an account on that resource.\n- `active`: an active account on one of your resources (`false`: none).\n- `field_of_science_id`: primary field of science.\n- `organization_id`: the PI's organization.\n- `org_state` / `org_state_id`: the state of the PI's organization, by\n  name or abbreviation (case-insensitive), or by ID from `/states`.\n- `grant_type`.\n\n**Always included:** the PI, the PI's organization and the primary\nfield of science.\n\n**Optional extras.** Each is off unless you send `=true`.\n\n- `project_users`: the roster.\n- `project_accounts`: the project's accounts on your resources.\n- `project_account_users`: each account's members, nested under it\n  (implies `project_accounts`).\n- `allocations`: each account's allocations, newest first, in the\n  `/allocations` shape, nested under it (implies `project_accounts`).\n  Each carries its `allocating_action`.\n- `additional_actions`: each allocation's later actions, nested under\n  it as on `/allocations` (implies `allocations`).\n- `project_history`: the change-history timeline.\n- `publications`: the publications linked to the project, each with\n  its own resource attribution.\n- `include_inactive_resources`: the account-based extras cover only\n  active resources unless you send this.",
+        "description": "The projects your organization has a record of: an account on one of\nyour resources or a mapping to your own project ID. Sorted by grant number, then project ID; page\nwith `offset` and `limit`.\n\n**Find projects.** All filters you send must match.\n\n- `project_id` (central ID), `rp_project_id` (your ID for the\n  project), `grant_number`: exact match.\n- `title`: case-insensitive substring; wildcard characters are\n  literal.\n- `pi_person_id`: the PI. `member_person_id`: anyone on the roster,\n  as `/project_users` lists it, including past and removed members.\n- `central_username` (ACCESS username), `resource_username` (a\n  username on one of your resources), `email`: the PI's; full,\n  case-insensitive match, wildcard characters are literal.\n- `pi_name`: the PI's first and last names only. Every word must match\n  part of a name, in any order, case-insensitively. Blank searches are\n  ignored.\n- `resource_id`: an account on that resource.\n- `active`: an active account on one of your resources (`false`: none).\n- `field_of_science_id`: primary field of science.\n- `organization_id`: the PI's organization.\n- `org_state` / `org_state_id`: the state of the PI's organization, by\n  name or abbreviation (case-insensitive), or by ID from `/states`.\n- `grant_type`.\n\n**Always included:** the PI, the PI's organization and the primary\nfield of science.\n\n**Optional extras.** Each is off unless you send `=true`.\n\n- `project_users`: the roster.\n- `project_accounts`: the project's accounts on your resources.\n- `project_account_users`: each account's members, nested under it\n  (implies `project_accounts`).\n- `allocations`: each account's allocations, newest first, in the\n  `/allocations` shape, nested under it (implies `project_accounts`).\n  Each carries its `allocating_action`.\n- `additional_actions`: each allocation's later actions, nested under\n  it as on `/allocations` (implies `allocations`).\n- `project_history`: the change-history timeline.\n- `publications`: the publications linked to the project, each with\n  its own resource attribution.\n- `secondary_fields_of_science`: the secondary fields of science on\n  the project's most recent request.\n- `include_inactive_resources`: the account-based extras cover only\n  active resources unless you send this.",
         "operationId": "list_projects",
         "security": [
           {
@@ -6576,6 +6586,22 @@
               "type": "string",
               "default": "asc",
               "title": "Sort Order"
+            }
+          },
+          {
+            "name": "resource_name",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Resource Name"
             }
           },
           {
@@ -6960,6 +6986,16 @@
               "type": "boolean",
               "default": false,
               "title": "Publications"
+            }
+          },
+          {
+            "name": "secondary_fields_of_science",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Secondary Fields Of Science"
             }
           }
         ],
@@ -8876,7 +8912,7 @@
           "PROJECTS"
         ],
         "summary": "Set the RP state of a project account",
-        "description": "Record your state for the account. Allocations RP API sites only.\n\n**`rp_state`**\n\n- `active` / `inactive`: as provisioned at your site.\n- `declined`: you won't host the project on this resource.\n- `on-hold` / `in-progress`: unfinished work. Requires `rp_operation`\n  (`activate` or `deactivate`).\n\n`reason` is optional and replaced on every call. Omit `rp_operation`\n(or send null) for a completed answer; that clears it.\n\n**Effect on tasks**\n\n- The account leaves `/tasks/deactivate_project_accounts` or\n  `/tasks/reactivate_project_accounts` once it matches the central\n  state.\n- A hold hides the task only while its `rp_operation` matches what\n  central currently requires. `include_on_hold=true` /\n  `include_in_progress=true` show matching held work.\n- `declined` removes the account from both queues, and it stays\n  out even if the central state changes later. Its members also\n  leave `/tasks/add_project_account_users`.\n\n**Declining** also declines the account's unanswered action resources\n(`pending`, `on-hold`, `in-progress`) with the same reason. Setting it\nactive again doesn't reopen them. `GET\n/project_accounts/{project_account_id}/decline-preview` shows which\nwould be declined first, with a `source_revision` to send as\n`Expected-Revision` on this PATCH.\n\nRecording `active` doesn't create a Unix account, and `declined`\ndoesn't disable a login; your staff or automation does that.\n\n**Returns** the account.\n\n**Errors:** 404 if it isn't yours; 422 for an unknown state or an\ninvalid state and operation combination.\n\n### Revisions and retries\n\n- **Revision.** Every PATCH and DELETE, and a PUT that replaces an existing\n  resource user state, needs `Expected-Revision`: copy `meta.write_revision`\n  from the record's detail GET (or `write_revision` from a task queue item).\n  Missing returns 428 `write_revision_required`; stale returns 409\n  `write_revision_conflict`. It isn't an ETag. Creating a mapping or username\n  with POST needs none.\n- **Retries.** An optional `Idempotency-Key` replays a successful result for\n  24 hours, per site and operation. Reusing a key with a different payload,\n  target, extras or revision returns 409 `idempotency_key_conflict`. A replay\n  doesn't repeat emails or history.\n- **Help before writing.** `GET .../write-actions` on a record lists the\n  actions you can take, their fields, and whether your site may perform\n  them. It's optional and changes nothing.\n- **Notifications.** Acknowledgements send `notification_version`, not\n  `Expected-Revision`.",
+        "description": "Record your state for the account. Allocations RP API sites only.\n\n**`rp_state`**\n\n- `active` / `inactive`: as provisioned at your site.\n- `declined`: you won't host the project on this resource.\n- `on-hold` / `in-progress`: unfinished work. Requires `rp_operation`\n  (`activate` or `deactivate`).\n\n`reason` is replaced on every call. It's required when your state\ncontradicts central (see below) and optional otherwise. Omit\n`rp_operation` (or send null) for a completed answer; that clears it.\n\n**Effect on tasks**\n\n- The account leaves `/tasks/deactivate_project_accounts` or\n  `/tasks/reactivate_project_accounts` once it matches the central\n  state.\n- A hold hides the task only while its `rp_operation` matches what\n  central currently requires. `include_on_hold=true` /\n  `include_in_progress=true` show matching held work.\n- `declined` removes the account from both queues, and it stays\n  out even if the central state changes later. Its members also\n  leave `/tasks/add_project_account_users`.\n\n**Keeping an account running** after central turns it off, for\nexample a grace period your site gives: send `on-hold` with\n`rp_operation` `deactivate` and a reason. The account stays out of\n`/tasks/deactivate_project_accounts` until you answer `inactive`. If\ncentral makes it active again, it shows in\n`/tasks/reactivate_project_accounts`; answer `active`. The hold\ndoesn't cover its members, which appear in\n`/tasks/remove_project_account_users` with reason `allocation\ninactive`. Hold each of those for `disable` to keep it running too.\n\n**Declining** also declines the account's unanswered action resources\n(`pending`, `on-hold`, `in-progress`) with the same reason. Setting it\nactive again doesn't reopen those, but actions that arrived while it\nwas declined (declined for you, with reason `project account declined\nby RP`) go back to `pending`. `GET\n/project_accounts/{project_account_id}/decline-preview` shows which\nwould be declined first, with a `source_revision` to send as\n`Expected-Revision` on this PATCH.\n\nRecording `active` doesn't create a Unix account, and `declined`\ndoesn't disable a login; your staff or automation does that.\n\n**Contradicting central:** `inactive` while the account is active in\nACCESS, or `declined` while it's active or has unanswered actions,\nneeds a `reason`. `central_effect` in the response says what happened:\n\n- `central_updated`: you reported `inactive` with 1% or less of the\n  current allocation left, so ACCESS made the account and its active\n  memberships inactive too. Reactivation is held until ACCESS acts\n  on the project (for example a supplement).\n- `ticket_queued`: a ticket goes to ACCESS staff with your reason.\n  The account stays out of `/tasks/reactivate_project_accounts`\n  until the central state changes again, and is listed in\n  `/tasks/exceptions` meanwhile.\n- `none`: nothing to reconcile.\n\nAny later state from you resolves the open exception.\n\n**Returns** the account with `central_effect`.\n\n**Errors:** 404 if it isn't yours; 422 for an unknown state, an\ninvalid state and operation combination, or a missing `reason` on\na contradicting state.\n\n### Revisions and retries\n\n- **Revision.** Every PATCH and DELETE, and a PUT that replaces an existing\n  resource user state, needs `Expected-Revision`: copy `meta.write_revision`\n  from the record's detail GET (or `write_revision` from a task queue item).\n  Missing returns 428 `write_revision_required`; stale returns 409\n  `write_revision_conflict`. It isn't an ETag. Creating a mapping or username\n  with POST needs none.\n- **Retries.** An optional `Idempotency-Key` replays a successful result for\n  24 hours, per site and operation. Reusing a key with a different payload,\n  target, extras or revision returns 409 `idempotency_key_conflict`. A replay\n  doesn't repeat emails or history.\n- **Help before writing.** `GET .../write-actions` on a record lists the\n  actions you can take, their fields, and whether your site may perform\n  them. It's optional and changes nothing.\n- **Notifications.** Acknowledgements send `notification_version`, not\n  `Expected-Revision`.",
         "operationId": "update_project_account",
         "security": [
           {
@@ -8982,7 +9018,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ProjectAccountDocument"
+                  "$ref": "#/components/schemas/ProjectAccountWriteDocument"
                 }
               }
             }
@@ -9287,7 +9323,7 @@
           "PROJECTS"
         ],
         "summary": "Set the RP state of a project account user",
-        "description": "Record your state for one person's account on one project account.\nAllocations RP API sites only.\n\n**`rp_state`**\n\n- `provisioned`: the account exists. Also queues ACCESS's \"your\n  account was created\" email.\n- `disabled`: removed or turned off. When central requires removal,\n  cancel any unfinished provisioning and confirm `disabled`, even if\n  no account was ever created.\n- `declined`, `suspended`.\n- `on-hold` / `in-progress`: unfinished work. Requires `rp_operation`\n  (`provision` or `disable`).\n\n`reason` is optional and replaced on every call. Omit `rp_operation`\n(or send null) for a completed answer; that clears it.\n\n**Holds:** a hold hides the task only while its `rp_operation` matches\nwhat central currently requires, unless you send\n`include_on_hold=true` or `include_in_progress=true`. A changed or\nunknown intent always shows in the matching queue.\n\n**In the same call** you can record `rp_person_id` and/or\n`resource_username`, as the mapping endpoints would (409 if another\nperson holds them).\n\nRecording `provisioned` doesn't create a Unix account, and `disabled`\ndoesn't remove one; your staff or automation does that.\n\n**Returns** the membership.\n\n**Errors:** 404 if it isn't on one of your resources; 422 for an\nunknown state or an invalid state and operation combination.\n\n### Revisions and retries\n\n- **Revision.** Every PATCH and DELETE, and a PUT that replaces an existing\n  resource user state, needs `Expected-Revision`: copy `meta.write_revision`\n  from the record's detail GET (or `write_revision` from a task queue item).\n  Missing returns 428 `write_revision_required`; stale returns 409\n  `write_revision_conflict`. It isn't an ETag. Creating a mapping or username\n  with POST needs none.\n- **Retries.** An optional `Idempotency-Key` replays a successful result for\n  24 hours, per site and operation. Reusing a key with a different payload,\n  target, extras or revision returns 409 `idempotency_key_conflict`. A replay\n  doesn't repeat emails or history.\n- **Help before writing.** `GET .../write-actions` on a record lists the\n  actions you can take, their fields, and whether your site may perform\n  them. It's optional and changes nothing.\n- **Notifications.** Acknowledgements send `notification_version`, not\n  `Expected-Revision`.",
+        "description": "Record your state for one person's account on one project account.\nAllocations RP API sites only.\n\n**`rp_state`**\n\n- `provisioned`: the account exists. Also queues ACCESS's \"your\n  account was created\" email, which gives the person's username. On\n  a resource with user accounts, the person needs a username there\n  first, mapped with `POST /resource_user_accounts` or sent in this\n  call as `resource_username`. Without one the call returns 422.\n- `disabled`: removed or turned off. When central requires removal,\n  cancel any unfinished provisioning and confirm `disabled`, even if\n  no account was ever created.\n- `declined`, `suspended`.\n- `on-hold` / `in-progress`: unfinished work. Requires `rp_operation`\n  (`provision` or `disable`).\n\n`reason` is replaced on every call. It's required when your state\ncontradicts central (see below) and optional otherwise. Omit\n`rp_operation` (or send null) for a completed answer; that clears it.\n\n**Holds:** a hold hides the task only while its `rp_operation` matches\nwhat central currently requires, unless you send\n`include_on_hold=true` or `include_in_progress=true`. A changed or\nunknown intent always shows in the matching queue. To keep an\naccount running past central's removal, such as during a grace\nperiod, send `on-hold` with `rp_operation` `disable` and a reason.\n\n**In the same call** you can record `rp_person_id` and/or\n`resource_username`, as the mapping endpoints would (409 if another\nperson holds them).\n\nRecording `provisioned` doesn't create a Unix account, and `disabled`\ndoesn't remove one; your staff or automation does that.\n\n**Contradicting central:** `disabled` or `declined` while the\nmembership is live in ACCESS (`active` or `pending-email`, not\nremoved) needs a `reason`. `central_effect` in the response says\nwhat happened:\n\n- `central_updated`: ACCESS followed you. The membership becomes\n  `inactive` centrally; `declined` also removes the person from the\n  account and emails them.\n- `ticket_queued`: the person is the project's PI, so a ticket goes\n  to ACCESS staff with your reason instead. The membership stays out\n  of `/tasks/add_project_account_users` until the central state\n  changes again, and is listed in `/tasks/exceptions` meanwhile.\n- `none`: nothing to reconcile.\n\nAny later state from you resolves the open exception.\n\n**Returns** the membership with `central_effect`.\n\n**Errors:** 404 if it isn't on one of your resources; 422 for an\nunknown state, an invalid state and operation combination, or a\nmissing `reason` on a contradicting state.\n\n### Revisions and retries\n\n- **Revision.** Every PATCH and DELETE, and a PUT that replaces an existing\n  resource user state, needs `Expected-Revision`: copy `meta.write_revision`\n  from the record's detail GET (or `write_revision` from a task queue item).\n  Missing returns 428 `write_revision_required`; stale returns 409\n  `write_revision_conflict`. It isn't an ETag. Creating a mapping or username\n  with POST needs none.\n- **Retries.** An optional `Idempotency-Key` replays a successful result for\n  24 hours, per site and operation. Reusing a key with a different payload,\n  target, extras or revision returns 409 `idempotency_key_conflict`. A replay\n  doesn't repeat emails or history.\n- **Help before writing.** `GET .../write-actions` on a record lists the\n  actions you can take, their fields, and whether your site may perform\n  them. It's optional and changes nothing.\n- **Notifications.** Acknowledgements send `notification_version`, not\n  `Expected-Revision`.",
         "operationId": "update_project_account_user",
         "security": [
           {
@@ -9363,7 +9399,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ProjectAccountUserDocument"
+                  "$ref": "#/components/schemas/ProjectAccountUserWriteDocument"
                 }
               }
             }
@@ -9654,6 +9690,22 @@
                 }
               ],
               "title": "Person Id"
+            }
+          },
+          {
+            "name": "resource_name",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Resource Name"
             }
           },
           {
@@ -13135,7 +13187,7 @@
           "TASKS"
         ],
         "summary": "List task routes with pending work",
-        "description": "The task routes that have work for you right now, each with its name,\nthe route to query and a count. Routes with nothing pending are left\nout, so you can query only those. Items you only acknowledge are\ncounted by `/notifications/summary` instead.\n\nCounts are queue entities (actions, not their nested action\nresources).\n\n**Filters for every queue**\n\n- `resource_id`, `project_id` and person filters narrow the queue. The person\n  is the subject for user queues and a project roster member otherwise.\n  `/tasks/todo` takes the same filters, plus `include_on_hold`,\n  `include_in_progress` and `include_inactive_resources`.\n- Inactive resources are included only when you ask, except in the\n  unmapped queues, which always include them.\n- `created_at` is when the person entered, the project was created, or the\n  allocating action or action was created. `changed_at` on accounts and\n  memberships is when you last answered, not how long it has been queued.",
+        "description": "The task routes that have work for you right now, each with its name,\nthe route to query and a count. Routes with nothing pending are left\nout, so you can query only those. Items you only acknowledge are\ncounted by `/notifications/summary` instead.\n\nCounts are queue entities (actions, not their nested action\nresources).\n\n**Filters for every queue**\n\n- `resource_id`, `project_id` and person filters narrow the queue. The person\n  is the subject for user queues and a project roster member otherwise.\n  `/tasks/todo` takes the same filters, plus `include_on_hold`,\n  `include_in_progress` and `include_inactive_resources`.\n- Inactive resources are included only when you ask, except in the\n  unmapped queues, which always include them.\n- `created_at` is when the person entered, the project was created, or the\n  allocating action or action was created. On accounts and memberships,\n  `task_since` is when the work became due: the later of the last central\n  change and your last answer. Sort by it with `sort_by=task_since`.\n  `changed_at` (`rp_state_updated_at`) is only when you last answered.",
         "operationId": "list_todo_tasks",
         "security": [
           {
@@ -13213,6 +13265,22 @@
               "type": "string",
               "default": "asc",
               "title": "Sort Order"
+            }
+          },
+          {
+            "name": "resource_name",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Resource Name"
             }
           },
           {
@@ -13422,7 +13490,7 @@
           "TASKS"
         ],
         "summary": "List unmapped projects",
-        "description": "Projects you hold an account for but haven't mapped to your own\nproject ID. Same shape as `/projects`;\n`project_history=true` attaches each project's change history.\nIncludes inactive resources.\n\n**Clear one** with `POST /projects/{project_id}/map`.\n\n**Filters for every queue**\n\n- `resource_id`, `project_id` and person filters narrow the queue. The person\n  is the subject for user queues and a project roster member otherwise.\n  `/tasks/todo` takes the same filters, plus `include_on_hold`,\n  `include_in_progress` and `include_inactive_resources`.\n- Inactive resources are included only when you ask, except in the\n  unmapped queues, which always include them.\n- `created_at` is when the person entered, the project was created, or the\n  allocating action or action was created. `changed_at` on accounts and\n  memberships is when you last answered, not how long it has been queued.",
+        "description": "Projects you hold an account for but haven't mapped to your own\nproject ID. Same shape as `/projects`;\n`project_history=true` attaches each project's change history.\nIncludes inactive resources.\n\n**Clear one** with `POST /projects/{project_id}/map`.\n\n**Filters for every queue**\n\n- `resource_id`, `project_id` and person filters narrow the queue. The person\n  is the subject for user queues and a project roster member otherwise.\n  `/tasks/todo` takes the same filters, plus `include_on_hold`,\n  `include_in_progress` and `include_inactive_resources`.\n- Inactive resources are included only when you ask, except in the\n  unmapped queues, which always include them.\n- `created_at` is when the person entered, the project was created, or the\n  allocating action or action was created. On accounts and memberships,\n  `task_since` is when the work became due: the later of the last central\n  change and your last answer. Sort by it with `sort_by=task_since`.\n  `changed_at` (`rp_state_updated_at`) is only when you last answered.",
         "operationId": "list_unmapped_project_tasks",
         "security": [
           {
@@ -13503,6 +13571,22 @@
               "type": "string",
               "default": "asc",
               "title": "Sort Order"
+            }
+          },
+          {
+            "name": "resource_name",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Resource Name"
             }
           },
           {
@@ -13652,6 +13736,16 @@
               "default": false,
               "title": "Publications"
             }
+          },
+          {
+            "name": "secondary_fields_of_science",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Secondary Fields Of Science"
+            }
           }
         ],
         "responses": {
@@ -13782,7 +13876,7 @@
           "TASKS"
         ],
         "summary": "List allocations to provision",
-        "description": "New awards to provision (a new project on a resource, or a renewal):\nallocations whose allocating action is still `pending`. In the\n`/allocations` shape, which carries the amounts and dates. Accepts\n`additional_actions=true`.\n\n- `include_on_hold=true` / `include_in_progress=true` also list those\n  you marked `on-hold` / `in-progress`.\n\n**Clear one** with `PATCH\n/action_resources/{allocating_action.action_resource_id}` to\n`provisioned` or `declined`, and set the account with `PATCH\n/project_accounts/{project_account_id}`.\n\n**Filters for every queue**\n\n- `resource_id`, `project_id` and person filters narrow the queue. The person\n  is the subject for user queues and a project roster member otherwise.\n  `/tasks/todo` takes the same filters, plus `include_on_hold`,\n  `include_in_progress` and `include_inactive_resources`.\n- Inactive resources are included only when you ask, except in the\n  unmapped queues, which always include them.\n- `created_at` is when the person entered, the project was created, or the\n  allocating action or action was created. `changed_at` on accounts and\n  memberships is when you last answered, not how long it has been queued.",
+        "description": "New awards to provision (a new project on a resource, or a renewal):\nallocations whose allocating action is still `pending`. In the\n`/allocations` shape, which carries the amounts and dates. Accepts\n`additional_actions=true`.\n\n**Timing:** an allocation appears as soon as it's awarded, often\nbefore its `start_date`. Provision it then, or schedule it, but don't\ngive users access to it before `start_date`.\n\n- `include_on_hold=true` / `include_in_progress=true` also list those\n  you marked `on-hold` / `in-progress`.\n\n**Clear one** with `PATCH\n/action_resources/{allocating_action.action_resource_id}` to\n`provisioned` or `declined`. Provisioning also records a `pending`\naccount `active`; declining also declines the account unless you\nhave it `active`.\n\n**Filters for every queue**\n\n- `resource_id`, `project_id` and person filters narrow the queue. The person\n  is the subject for user queues and a project roster member otherwise.\n  `/tasks/todo` takes the same filters, plus `include_on_hold`,\n  `include_in_progress` and `include_inactive_resources`.\n- Inactive resources are included only when you ask, except in the\n  unmapped queues, which always include them.\n- `created_at` is when the person entered, the project was created, or the\n  allocating action or action was created. On accounts and memberships,\n  `task_since` is when the work became due: the later of the last central\n  change and your last answer. Sort by it with `sort_by=task_since`.\n  `changed_at` (`rp_state_updated_at`) is only when you last answered.",
         "operationId": "list_new_allocation_tasks",
         "security": [
           {
@@ -13863,6 +13957,22 @@
               "type": "string",
               "default": "asc",
               "title": "Sort Order"
+            }
+          },
+          {
+            "name": "resource_name",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Resource Name"
             }
           },
           {
@@ -14082,7 +14192,7 @@
           "TASKS"
         ],
         "summary": "List actions to apply",
-        "description": "`pending` action resources that change an existing allocation\n(`kind` = `action`: supplements, extensions, transfers, ...), in the\n`/actions` shape.\n\n- `include_on_hold=true` / `include_in_progress=true` also list those\n  you marked `on-hold` / `in-progress`.\n\n**Clear one** with `PATCH /action_resources/{action_resource_id}` to\n`provisioned` or `declined`.\n\n**Filters for every queue**\n\n- `resource_id`, `project_id` and person filters narrow the queue. The person\n  is the subject for user queues and a project roster member otherwise.\n  `/tasks/todo` takes the same filters, plus `include_on_hold`,\n  `include_in_progress` and `include_inactive_resources`.\n- Inactive resources are included only when you ask, except in the\n  unmapped queues, which always include them.\n- `created_at` is when the person entered, the project was created, or the\n  allocating action or action was created. `changed_at` on accounts and\n  memberships is when you last answered, not how long it has been queued.",
+        "description": "`pending` action resources that change an existing allocation\n(`kind` = `action`: supplements, extensions, transfers, ...), in the\n`/actions` shape. An action can appear before its `start_date`;\napply it from that date.\n\n- `include_on_hold=true` / `include_in_progress=true` also list those\n  you marked `on-hold` / `in-progress`.\n\n**Clear one** with `PATCH /action_resources/{action_resource_id}` to\n`provisioned` or `declined`.\n\n**Filters for every queue**\n\n- `resource_id`, `project_id` and person filters narrow the queue. The person\n  is the subject for user queues and a project roster member otherwise.\n  `/tasks/todo` takes the same filters, plus `include_on_hold`,\n  `include_in_progress` and `include_inactive_resources`.\n- Inactive resources are included only when you ask, except in the\n  unmapped queues, which always include them.\n- `created_at` is when the person entered, the project was created, or the\n  allocating action or action was created. On accounts and memberships,\n  `task_since` is when the work became due: the later of the last central\n  change and your last answer. Sort by it with `sort_by=task_since`.\n  `changed_at` (`rp_state_updated_at`) is only when you last answered.",
         "operationId": "list_new_action_tasks",
         "security": [
           {
@@ -14163,6 +14273,22 @@
               "type": "string",
               "default": "asc",
               "title": "Sort Order"
+            }
+          },
+          {
+            "name": "resource_name",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Resource Name"
             }
           },
           {
@@ -14372,7 +14498,7 @@
           "TASKS"
         ],
         "summary": "List project accounts to deactivate",
-        "description": "Project accounts no longer active in ACCESS (`central_state` isn't\n`active`) that you have `active` or `pending`, in the\n`/project_accounts` shape.\n\n- Held and in-progress accounts are included too. They're hidden only\n  when `rp_operation` is `deactivate`, unless you send\n  `include_on_hold=true` / `include_in_progress=true`.\n\n**Clear one** with `PATCH /project_accounts/{project_account_id}` to\n`inactive`, even if no local account exists.\n\n**Filters for every queue**\n\n- `resource_id`, `project_id` and person filters narrow the queue. The person\n  is the subject for user queues and a project roster member otherwise.\n  `/tasks/todo` takes the same filters, plus `include_on_hold`,\n  `include_in_progress` and `include_inactive_resources`.\n- Inactive resources are included only when you ask, except in the\n  unmapped queues, which always include them.\n- `created_at` is when the person entered, the project was created, or the\n  allocating action or action was created. `changed_at` on accounts and\n  memberships is when you last answered, not how long it has been queued.",
+        "description": "Project accounts no longer active in ACCESS (`central_state` isn't\n`active`) that you have `active` or `pending`, in the\n`/project_accounts` shape.\n\n- Held and in-progress accounts are included too. They're hidden only\n  when `rp_operation` is `deactivate`, unless you send\n  `include_on_hold=true` / `include_in_progress=true`.\n\n**Clear one** with `PATCH /project_accounts/{project_account_id}` to\n`inactive`, even if no local account exists. `cancel_provisioning` is\ntrue when you never confirmed the account (`pending`, or held while\nactivating): cancel any unfinished setup instead of deactivating.\n\n**To keep one running** for a while, such as a grace period, send\n`on-hold` with `rp_operation` `deactivate` and a reason. Its members\nstill appear in `/tasks/remove_project_account_users`; hold those\nfor `disable` too.\n\n**Filters for every queue**\n\n- `resource_id`, `project_id` and person filters narrow the queue. The person\n  is the subject for user queues and a project roster member otherwise.\n  `/tasks/todo` takes the same filters, plus `include_on_hold`,\n  `include_in_progress` and `include_inactive_resources`.\n- Inactive resources are included only when you ask, except in the\n  unmapped queues, which always include them.\n- `created_at` is when the person entered, the project was created, or the\n  allocating action or action was created. On accounts and memberships,\n  `task_since` is when the work became due: the later of the last central\n  change and your last answer. Sort by it with `sort_by=task_since`.\n  `changed_at` (`rp_state_updated_at`) is only when you last answered.",
         "operationId": "list_deactivate_project_account_tasks",
         "security": [
           {
@@ -14430,7 +14556,8 @@
                 {
                   "enum": [
                     "id",
-                    "changed_at"
+                    "changed_at",
+                    "task_since"
                   ],
                   "type": "string"
                 },
@@ -14453,6 +14580,22 @@
               "type": "string",
               "default": "asc",
               "title": "Sort Order"
+            }
+          },
+          {
+            "name": "resource_name",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Resource Name"
             }
           },
           {
@@ -14682,7 +14825,7 @@
           "TASKS"
         ],
         "summary": "List project accounts to reactivate",
-        "description": "Project accounts active in ACCESS (`central_state` = `active`) that you\nhave `inactive` or `pending`, in the `/project_accounts` shape.\n\n- Held and in-progress accounts are included too. They're hidden only\n  when `rp_operation` is `activate`, unless you send\n  `include_on_hold=true` / `include_in_progress=true`.\n\n**Clear one** with `PATCH /project_accounts/{project_account_id}` to\n`active`. This confirms the account is available; allocation amounts\nand dates are handled by the allocation and action tasks.\n\n**Filters for every queue**\n\n- `resource_id`, `project_id` and person filters narrow the queue. The person\n  is the subject for user queues and a project roster member otherwise.\n  `/tasks/todo` takes the same filters, plus `include_on_hold`,\n  `include_in_progress` and `include_inactive_resources`.\n- Inactive resources are included only when you ask, except in the\n  unmapped queues, which always include them.\n- `created_at` is when the person entered, the project was created, or the\n  allocating action or action was created. `changed_at` on accounts and\n  memberships is when you last answered, not how long it has been queued.",
+        "description": "Project accounts active in ACCESS (`central_state` = `active`) that you\nhave `inactive` or `pending`, in the `/project_accounts` shape.\n\n- Held and in-progress accounts are included too. They're hidden only\n  when `rp_operation` is `activate`, unless you send\n  `include_on_hold=true` / `include_in_progress=true`.\n- A new (`pending`) account is left out while its allocating action\n  is still pending, on-hold or in-progress in\n  `/tasks/new_allocations`; answering that action answers the\n  account. `state_mismatch=true` still lists it.\n- An account you reported `inactive` against the central state is\n  left out while that answer is with ACCESS (`/tasks/exceptions`).\n  It returns if the central state changes again.\n\n**Clear one** with `PATCH /project_accounts/{project_account_id}` to\n`active`. This confirms the account is available; allocation amounts\nand dates are handled by the allocation and action tasks.\n\n**Filters for every queue**\n\n- `resource_id`, `project_id` and person filters narrow the queue. The person\n  is the subject for user queues and a project roster member otherwise.\n  `/tasks/todo` takes the same filters, plus `include_on_hold`,\n  `include_in_progress` and `include_inactive_resources`.\n- Inactive resources are included only when you ask, except in the\n  unmapped queues, which always include them.\n- `created_at` is when the person entered, the project was created, or the\n  allocating action or action was created. On accounts and memberships,\n  `task_since` is when the work became due: the later of the last central\n  change and your last answer. Sort by it with `sort_by=task_since`.\n  `changed_at` (`rp_state_updated_at`) is only when you last answered.",
         "operationId": "list_reactivate_project_account_tasks",
         "security": [
           {
@@ -14740,7 +14883,8 @@
                 {
                   "enum": [
                     "id",
-                    "changed_at"
+                    "changed_at",
+                    "task_since"
                   ],
                   "type": "string"
                 },
@@ -14763,6 +14907,22 @@
               "type": "string",
               "default": "asc",
               "title": "Sort Order"
+            }
+          },
+          {
+            "name": "resource_name",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Resource Name"
             }
           },
           {
@@ -14992,7 +15152,7 @@
           "TASKS"
         ],
         "summary": "List unmapped users",
-        "description": "People with an account on one of your resources who still lack your\nperson ID and/or a username on one or more of those resources. Same\nshape as `/users`, plus\nthe mappings still needed; `user_history=true` attaches each person's\nchange history. Includes inactive resources.\n\n**Clear one** with `POST /users/{person_id}/map` and\n`POST /resource_user_accounts`.\n\n**Filters for every queue**\n\n- `resource_id`, `project_id` and person filters narrow the queue. The person\n  is the subject for user queues and a project roster member otherwise.\n  `/tasks/todo` takes the same filters, plus `include_on_hold`,\n  `include_in_progress` and `include_inactive_resources`.\n- Inactive resources are included only when you ask, except in the\n  unmapped queues, which always include them.\n- `created_at` is when the person entered, the project was created, or the\n  allocating action or action was created. `changed_at` on accounts and\n  memberships is when you last answered, not how long it has been queued.",
+        "description": "People with an account on one of your resources who still lack your\nperson ID and/or a username on one or more of those resources. Same\nshape as `/users`, plus\nthe mappings still needed; `user_history=true` attaches each person's\nchange history. Includes inactive resources.\n\n**Clear one** with `POST /users/{person_id}/map` and\n`POST /resource_user_accounts`.\n\n**Filters for every queue**\n\n- `resource_id`, `project_id` and person filters narrow the queue. The person\n  is the subject for user queues and a project roster member otherwise.\n  `/tasks/todo` takes the same filters, plus `include_on_hold`,\n  `include_in_progress` and `include_inactive_resources`.\n- Inactive resources are included only when you ask, except in the\n  unmapped queues, which always include them.\n- `created_at` is when the person entered, the project was created, or the\n  allocating action or action was created. On accounts and memberships,\n  `task_since` is when the work became due: the later of the last central\n  change and your last answer. Sort by it with `sort_by=task_since`.\n  `changed_at` (`rp_state_updated_at`) is only when you last answered.",
         "operationId": "list_unmapped_user_tasks",
         "security": [
           {
@@ -15073,6 +15233,22 @@
               "type": "string",
               "default": "asc",
               "title": "Sort Order"
+            }
+          },
+          {
+            "name": "resource_name",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Resource Name"
             }
           },
           {
@@ -15362,7 +15538,7 @@
           "TASKS"
         ],
         "summary": "List accounts to add",
-        "description": "People who should have an account on a project on one of your\nresources but you haven't provisioned it: central state `active`, not\nremoved, and your state not `provisioned`, `declined` or `suspended`.\nIn the `/project_account_users` shape with the person in the `/users`\nshape (`user`; accepts the `/users` extras).\n\n**Holds:** memberships you marked `on-hold` or `in-progress` are hidden\nonly when `rp_operation` is `provision`, unless you send\n`include_on_hold=true` / `include_in_progress=true`. A changed or\nunknown intent always appears.\n\n**Left out**\n\n- People you've blocked or suspended RP-wide\n  (`PATCH /users/{person_id}`).\n- People you've blocked, suspended or disabled on the account's\n  resource (`/resource_user_states`).\n- Accounts you've declined.\n- Memberships you've declined, even if central removes and re-adds\n  the person.\n\n**Clear one** with `PATCH\n/project_account_users/{project_account_user_id}`.\n\n**Filters for every queue**\n\n- `resource_id`, `project_id` and person filters narrow the queue. The person\n  is the subject for user queues and a project roster member otherwise.\n  `/tasks/todo` takes the same filters, plus `include_on_hold`,\n  `include_in_progress` and `include_inactive_resources`.\n- Inactive resources are included only when you ask, except in the\n  unmapped queues, which always include them.\n- `created_at` is when the person entered, the project was created, or the\n  allocating action or action was created. `changed_at` on accounts and\n  memberships is when you last answered, not how long it has been queued.",
+        "description": "People who should have an account on a project on one of your\nresources but you haven't provisioned it: central state `active`, not\nremoved, and your state not `provisioned`, `declined` or `suspended`.\nIn the `/project_account_users` shape with the person in the `/users`\nshape (`user`; accepts the `/users` extras).\n\n**Holds:** memberships you marked `on-hold` or `in-progress` are hidden\nonly when `rp_operation` is `provision`, unless you send\n`include_on_hold=true` / `include_in_progress=true`. A changed or\nunknown intent always appears.\n\n**Left out**\n\n- People ACCESS has suspended.\n- People you've blocked or suspended RP-wide\n  (`PATCH /users/{person_id}`).\n- People you've blocked, suspended or disabled on the account's\n  resource (`/resource_user_states`).\n- Accounts that aren't active centrally (`allocation_state`), or that\n  you've marked `inactive` or `declined`.\n- Memberships you've declined, even if central removes and re-adds\n  the person.\n- New memberships central is holding (`central_state` =\n  `pending-email`) until its email to the person is delivered. They\n  appear once central makes them `active`, usually within a day.\n- A PI's membership you reported `disabled` or `declined` while that\n  answer is with ACCESS (`/tasks/exceptions`). It returns if the\n  central state changes again.\n\n**Clear one** with `PATCH\n/project_account_users/{project_account_user_id}`.\n\n**Filters for every queue**\n\n- `resource_id`, `project_id` and person filters narrow the queue. The person\n  is the subject for user queues and a project roster member otherwise.\n  `/tasks/todo` takes the same filters, plus `include_on_hold`,\n  `include_in_progress` and `include_inactive_resources`.\n- Inactive resources are included only when you ask, except in the\n  unmapped queues, which always include them.\n- `created_at` is when the person entered, the project was created, or the\n  allocating action or action was created. On accounts and memberships,\n  `task_since` is when the work became due: the later of the last central\n  change and your last answer. Sort by it with `sort_by=task_since`.\n  `changed_at` (`rp_state_updated_at`) is only when you last answered.",
         "operationId": "list_add_project_account_user_tasks",
         "security": [
           {
@@ -15420,7 +15596,8 @@
                 {
                   "enum": [
                     "id",
-                    "changed_at"
+                    "changed_at",
+                    "task_since"
                   ],
                   "type": "string"
                 },
@@ -15443,6 +15620,22 @@
               "type": "string",
               "default": "asc",
               "title": "Sort Order"
+            }
+          },
+          {
+            "name": "resource_name",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Resource Name"
             }
           },
           {
@@ -15732,7 +15925,7 @@
           "TASKS"
         ],
         "summary": "List accounts to remove",
-        "description": "Accounts you have `provisioned`, `pending`, `on-hold` or `in-progress`\nthat are no longer active in ACCESS (inactive, or removed from the\nproject). In the `/project_account_users` shape with the person\n(`user`), each with a `reason`: `user suspended`, `removed from\nproject`, `allocation inactive`, or the central state.\n\n**Holds:** held and in-progress removals are hidden only when\n`rp_operation` is `disable`, unless you send `include_on_hold=true` /\n`include_in_progress=true`. A changed or unknown intent always\nappears.\n\n**Clear one** with `PATCH\n/project_account_users/{project_account_user_id}` to `disabled`.\nCancel any unfinished provisioning and disable any partial account;\nconfirm `disabled` even if it was never created.\n\n**Filters for every queue**\n\n- `resource_id`, `project_id` and person filters narrow the queue. The person\n  is the subject for user queues and a project roster member otherwise.\n  `/tasks/todo` takes the same filters, plus `include_on_hold`,\n  `include_in_progress` and `include_inactive_resources`.\n- Inactive resources are included only when you ask, except in the\n  unmapped queues, which always include them.\n- `created_at` is when the person entered, the project was created, or the\n  allocating action or action was created. `changed_at` on accounts and\n  memberships is when you last answered, not how long it has been queued.",
+        "description": "Accounts you have `provisioned`, `pending`, `suspended`, `on-hold` or\n`in-progress` that are no longer active in ACCESS (inactive, or removed from the\nproject). Memberships central is holding in `pending-email` aren't\nlisted unless they're removed. In the `/project_account_users` shape with the person\n(`user`), each with a `reason`: `user suspended`, `removed from\nproject`, `allocation inactive`, or the central state.\n\n**Holds:** held and in-progress removals are hidden only when\n`rp_operation` is `disable`, unless you send `include_on_hold=true` /\n`include_in_progress=true`. A changed or unknown intent always\nappears.\n\n**Clear one** with `PATCH\n/project_account_users/{project_account_user_id}` to `disabled`.\n`cancel_provisioning` is true when you never confirmed the account\n(`pending`, or held while provisioning): cancel any unfinished\nprovisioning and disable any partial account, and confirm `disabled`\neven if it was never created.\n\n**To keep one running** for a while, such as a grace period on an\naccount whose allocation ended (reason `allocation inactive`), send\n`on-hold` with `rp_operation` `disable` and a reason.\n\n**Filters for every queue**\n\n- `resource_id`, `project_id` and person filters narrow the queue. The person\n  is the subject for user queues and a project roster member otherwise.\n  `/tasks/todo` takes the same filters, plus `include_on_hold`,\n  `include_in_progress` and `include_inactive_resources`.\n- Inactive resources are included only when you ask, except in the\n  unmapped queues, which always include them.\n- `created_at` is when the person entered, the project was created, or the\n  allocating action or action was created. On accounts and memberships,\n  `task_since` is when the work became due: the later of the last central\n  change and your last answer. Sort by it with `sort_by=task_since`.\n  `changed_at` (`rp_state_updated_at`) is only when you last answered.",
         "operationId": "list_remove_project_account_user_tasks",
         "security": [
           {
@@ -15790,7 +15983,8 @@
                 {
                   "enum": [
                     "id",
-                    "changed_at"
+                    "changed_at",
+                    "task_since"
                   ],
                   "type": "string"
                 },
@@ -15813,6 +16007,22 @@
               "type": "string",
               "default": "asc",
               "title": "Sort Order"
+            }
+          },
+          {
+            "name": "resource_name",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Resource Name"
             }
           },
           {
@@ -15981,6 +16191,312 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ProjectAccountUserTaskCollection"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Missing credentials or malformed request.",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Server-generated request identifier."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Invalid credentials or site not permitted to perform this operation.",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Server-generated request identifier."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown record or a record outside the authenticated site's scope.",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Server-generated request identifier."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid input, with field-specific errors.",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Server-generated request identifier."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "An unexpected server error; diagnostic detail is kept server-side.",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Server-generated request identifier."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service temporarily unavailable.",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Server-generated request identifier."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/tasks/exceptions": {
+      "get": {
+        "tags": [
+          "TASKS"
+        ],
+        "summary": "List answers waiting on ACCESS",
+        "description": "Your answers that contradict the central state and are waiting on\nACCESS: one entry per account, membership or action resource.\nInformational; there is nothing to clear here.\n\n**`kind`**\n\n- `account_refused`: you have an account `inactive` that ACCESS has\n  active.\n- `account_declined`, `action_declined`: you declined an account or\n  an action.\n- `action_on_declined_account`: an action arrived for an account you\n  have `declined` and was declined for you.\n- `pi_membership`: you disabled or declined the PI's account.\n- `account_low_balance`: ACCESS inactivated the account after you\n  reported it `inactive` with 1% or less left\n  (`blocks_reactivation` is true; no ticket).\n\n`ticket_status` and `jira_key` follow the ticket. `rp_state`, `reason`\nand `central_state` are as they were when you answered.\n\n**An entry leaves** when you change your answer, ACCESS resolves it,\nor the central state changes again (the row's task then returns).\n\n**Filters for every queue**\n\n- `resource_id`, `project_id` and person filters narrow the queue. The person\n  is the subject for user queues and a project roster member otherwise.\n  `/tasks/todo` takes the same filters, plus `include_on_hold`,\n  `include_in_progress` and `include_inactive_resources`.\n- Inactive resources are included only when you ask, except in the\n  unmapped queues, which always include them.\n- `created_at` is when the person entered, the project was created, or the\n  allocating action or action was created. On accounts and memberships,\n  `task_since` is when the work became due: the later of the last central\n  change and your last answer. Sort by it with `sort_by=task_since`.\n  `changed_at` (`rp_state_updated_at`) is only when you last answered.",
+        "operationId": "list_exception_tasks",
+        "security": [
+          {
+            "XA-SITE": []
+          },
+          {
+            "XA-API-KEY": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          },
+          {
+            "name": "include_total",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Include Total"
+            }
+          },
+          {
+            "name": "sort_by",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "id",
+                    "created_at"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Sort By"
+            }
+          },
+          {
+            "name": "sort_order",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "asc",
+                "desc"
+              ],
+              "type": "string",
+              "default": "asc",
+              "title": "Sort Order"
+            }
+          },
+          {
+            "name": "resource_name",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Resource Name"
+            }
+          },
+          {
+            "name": "resource_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Resource Id"
+            }
+          },
+          {
+            "name": "project_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Project Id"
+            }
+          },
+          {
+            "name": "person_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Person Id"
+            }
+          },
+          {
+            "name": "include_inactive_resources",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Include Inactive Resources"
+            }
+          },
+          {
+            "name": "include_on_hold",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Include On Hold"
+            }
+          },
+          {
+            "name": "include_in_progress",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Include In Progress"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RpStateExceptionCollection"
                 }
               }
             }
@@ -16311,7 +16827,7 @@
           "NOTIFICATIONS"
         ],
         "summary": "List modified users",
-        "description": "Your users whose profile changed since you last acknowledged it (or\nthat you've never acknowledged), each with `notification_version`.\n\nSame shape as `/users`; `user_history=true` attaches each person's\nchange history.",
+        "description": "Your mapped users whose profile changed since you last acknowledged\nit, each with `notification_version`. Your first mapping of a person\nacknowledges the profile as it stands, so mapping alone lists no one.\n\nSame shape as `/users`; `user_history=true` attaches each person's\nchange history.",
         "operationId": "list_modified_user_notifications",
         "security": [
           {
@@ -16396,6 +16912,22 @@
               "type": "string",
               "default": "asc",
               "title": "Sort Order"
+            }
+          },
+          {
+            "name": "resource_name",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Resource Name"
             }
           },
           {
@@ -17023,7 +17555,7 @@
           "NOTIFICATIONS"
         ],
         "summary": "List modified projects",
-        "description": "Your mapped projects with an unacknowledged change, each with\n`notification_version`.\n\nSame shape as `/projects`; `project_history=true` attaches each\nproject's change history.",
+        "description": "Your mapped projects with an unacknowledged change, each with\n`notification_version`. Mapping a project acknowledges it as it\nstands, so mapping alone lists nothing.\n\nOnly projects with an `active` account, or an allocation that starts\nafter today, on one of your resources are listed. A change made while\na project has neither waits. It is listed once the project has one\nagain. You can still acknowledge a project that isn't listed.\n\nSame shape as `/projects`; `project_history=true` attaches each\nproject's change history.",
         "operationId": "list_modified_project_notifications",
         "security": [
           {
@@ -17108,6 +17640,22 @@
               "type": "string",
               "default": "asc",
               "title": "Sort Order"
+            }
+          },
+          {
+            "name": "resource_name",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Resource Name"
             }
           },
           {
@@ -17492,6 +18040,16 @@
               "type": "boolean",
               "default": false,
               "title": "Publications"
+            }
+          },
+          {
+            "name": "secondary_fields_of_science",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Secondary Fields Of Science"
             }
           }
         ],
@@ -19677,6 +20235,22 @@
             }
           },
           {
+            "name": "resource_name",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Resource Name"
+            }
+          },
+          {
             "name": "resource_id",
             "in": "query",
             "required": false,
@@ -20685,7 +21259,7 @@
           "USERS"
         ],
         "summary": "Map a user to the site",
-        "description": "Record one of your own `rp_person_id`s for a person, the write side of the user's\n`needs_rp_person_id`. A person may hold several mappings at one site,\nso this adds one; identify it later by `people_map_id`.",
+        "description": "Record one of your own `rp_person_id`s for a person, the write side of the user's\n`needs_rp_person_id`. A person may hold several mappings at one site,\nso this adds one; identify it later by `people_map_id`. Your first\nmapping of a person acknowledges their current profile, so it raises\nno `modified_users` notice; a further mapping leaves a pending one listed.",
         "operationId": "create_user_map",
         "security": [
           {
@@ -22925,14 +23499,8 @@
           },
           "rp_state": {
             "type": "string",
-            "enum": [
-              "pending",
-              "on-hold",
-              "in-progress",
-              "provisioned",
-              "declined"
-            ],
-            "title": "Rp State"
+            "title": "Rp State",
+            "description": "The RP's answer: pending | on-hold | in-progress | provisioned | declined. Sites not on the RP API may show AMIE workflow values (`created`, `sp replied`) as stored."
           },
           "rp_state_reason": {
             "anyOf": [
@@ -23055,14 +23623,8 @@
           },
           "rp_state": {
             "type": "string",
-            "enum": [
-              "pending",
-              "on-hold",
-              "in-progress",
-              "provisioned",
-              "declined"
-            ],
-            "title": "Rp State"
+            "title": "Rp State",
+            "description": "The RP's answer: pending | on-hold | in-progress | provisioned | declined. Sites not on the RP API may show AMIE workflow values (`created`, `sp replied`) as stored."
           },
           "rp_state_reason": {
             "anyOf": [
@@ -23163,14 +23725,8 @@
           },
           "rp_state": {
             "type": "string",
-            "enum": [
-              "pending",
-              "on-hold",
-              "in-progress",
-              "provisioned",
-              "declined"
-            ],
-            "title": "Rp State"
+            "title": "Rp State",
+            "description": "The RP's answer: pending | on-hold | in-progress | provisioned | declined. Sites not on the RP API may show AMIE workflow values (`created`, `sp replied`) as stored."
           },
           "rp_state_reason": {
             "anyOf": [
@@ -23241,7 +23797,7 @@
               }
             ],
             "title": "Reason",
-            "description": "Why; replaced on every call, so omitting it clears the old one."
+            "description": "Why; replaced on every call, so omitting it clears the old one. Required with `declined`."
           }
         },
         "additionalProperties": false,
@@ -23250,6 +23806,141 @@
           "rp_state"
         ],
         "title": "ActionResourceUpdate"
+      },
+      "ActionResourceWriteResponse": {
+        "properties": {
+          "action_resource_id": {
+            "type": "integer",
+            "title": "Action Resource Id"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "allocation",
+              "action"
+            ],
+            "title": "Kind"
+          },
+          "resource_id": {
+            "type": "integer",
+            "title": "Resource Id"
+          },
+          "resource_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resource Name"
+          },
+          "allocation_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Allocation Id",
+            "description": "The allocation this changes."
+          },
+          "project_account_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Project Account Id"
+          },
+          "allocation_change_amount": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Allocation Change Amount",
+            "description": "The change to the allocation's current amount; negative on the giving side of a transfer. Null for date-only actions (`change_dates`, e.g. an extension)."
+          },
+          "rp_state": {
+            "type": "string",
+            "title": "Rp State",
+            "description": "The RP's answer: pending | on-hold | in-progress | provisioned | declined. Sites not on the RP API may show AMIE workflow values (`created`, `sp replied`) as stored."
+          },
+          "rp_state_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rp State Reason"
+          },
+          "rp_state_updated_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rp State Updated At"
+          },
+          "action_id": {
+            "type": "integer",
+            "title": "Action Id"
+          },
+          "action_type": {
+            "type": "string",
+            "title": "Action Type"
+          },
+          "operation": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Operation"
+          },
+          "central_effect": {
+            "type": "string",
+            "enum": [
+              "central_updated",
+              "ticket_queued",
+              "none"
+            ],
+            "title": "Central Effect",
+            "description": "What this write did in ACCESS. `central_updated`: your state contradicted the central state and ACCESS followed it. `ticket_queued`: it contradicted the central state and ACCESS staff will review it (see `/tasks/exceptions`). `none`: nothing changed centrally.",
+            "default": "none"
+          }
+        },
+        "type": "object",
+        "required": [
+          "action_resource_id",
+          "kind",
+          "resource_id",
+          "rp_state",
+          "action_id",
+          "action_type"
+        ],
+        "title": "ActionResourceWriteResponse",
+        "description": "The action resource after `PATCH /action_resources/{action_resource_id}`."
       },
       "ActionResponse": {
         "properties": {
@@ -23575,14 +24266,8 @@
           },
           "rp_state": {
             "type": "string",
-            "enum": [
-              "pending",
-              "on-hold",
-              "in-progress",
-              "provisioned",
-              "declined"
-            ],
-            "title": "Rp State"
+            "title": "Rp State",
+            "description": "The RP's answer: pending | on-hold | in-progress | provisioned | declined. Sites not on the RP API may show AMIE workflow values (`created`, `sp replied`) as stored."
           },
           "rp_state_reason": {
             "anyOf": [
@@ -23706,14 +24391,8 @@
           },
           "rp_state": {
             "type": "string",
-            "enum": [
-              "pending",
-              "on-hold",
-              "in-progress",
-              "provisioned",
-              "declined"
-            ],
-            "title": "Rp State"
+            "title": "Rp State",
+            "description": "The RP's answer: pending | on-hold | in-progress | provisioned | declined. Sites not on the RP API may show AMIE workflow values (`created`, `sp replied`) as stored."
           },
           "rp_state_reason": {
             "anyOf": [
@@ -25068,6 +25747,30 @@
         ],
         "title": "ResourceUserSummaryCollection"
       },
+      "RpStateExceptionCollection": {
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/RpStateException"
+            },
+            "type": "array",
+            "title": "Data"
+          },
+          "pagination": {
+            "$ref": "#/components/schemas/Pagination"
+          },
+          "links": {
+            "$ref": "#/components/schemas/PageLinks"
+          }
+        },
+        "type": "object",
+        "required": [
+          "data",
+          "pagination",
+          "links"
+        ],
+        "title": "RpStateExceptionCollection"
+      },
       "StateTypeCollection": {
         "properties": {
           "data": {
@@ -25375,17 +26078,17 @@
         ],
         "title": "DeclinePreview"
       },
-      "ActionResourceDetailDocument": {
+      "ActionResourceWriteDocument": {
         "properties": {
           "data": {
-            "$ref": "#/components/schemas/ActionResourceDetail"
+            "$ref": "#/components/schemas/ActionResourceWriteResponse"
           }
         },
         "type": "object",
         "required": [
           "data"
         ],
-        "title": "ActionResourceDetailDocument"
+        "title": "ActionResourceWriteDocument"
       },
       "ActionDocument": {
         "properties": {
@@ -25459,29 +26162,29 @@
         ],
         "title": "ModifiedUserAckDocument"
       },
-      "ProjectAccountDocument": {
+      "ProjectAccountUserWriteDocument": {
         "properties": {
           "data": {
-            "$ref": "#/components/schemas/ProjectAccountResponse"
+            "$ref": "#/components/schemas/ProjectAccountUserWriteResponse"
           }
         },
         "type": "object",
         "required": [
           "data"
         ],
-        "title": "ProjectAccountDocument"
+        "title": "ProjectAccountUserWriteDocument"
       },
-      "ProjectAccountUserDocument": {
+      "ProjectAccountWriteDocument": {
         "properties": {
           "data": {
-            "$ref": "#/components/schemas/ProjectAccountUserResponse"
+            "$ref": "#/components/schemas/ProjectAccountWriteResponse"
           }
         },
         "type": "object",
         "required": [
           "data"
         ],
-        "title": "ProjectAccountUserDocument"
+        "title": "ProjectAccountWriteDocument"
       },
       "ProjectMapDocument": {
         "properties": {
@@ -27547,6 +28250,31 @@
             "title": "Allocations",
             "description": "The account's allocations, newest first; present only with `allocations=true`."
           },
+          "cancel_provisioning": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cancel Provisioning",
+            "description": "Deactivations only: true when you never confirmed the account (`pending`, or `on-hold` / `in-progress` while activating). Cancel any unfinished setup, then confirm `inactive`."
+          },
+          "task_since": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Task Since",
+            "description": "When this work became due: the later of the last central change (account state; membership state or removal) and your last answer. `rp_state_updated_at` is only your last answer."
+          },
           "write_revision": {
             "anyOf": [
               {
@@ -27607,7 +28335,7 @@
               }
             ],
             "title": "Reason",
-            "description": "Why; replaced on every call, so omitting it clears the old one."
+            "description": "Why; replaced on every call, so omitting it clears the old one. Required when the state contradicts the central state: `declined`, or `inactive` while the account is active in ACCESS."
           }
         },
         "additionalProperties": false,
@@ -28474,6 +29202,18 @@
             "title": "Reason",
             "description": "Removals only: why the account should go -- `user suspended`, `removed from project`, `allocation inactive`, or the central state."
           },
+          "cancel_provisioning": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cancel Provisioning",
+            "description": "Removals only: true when you never confirmed the account (`pending`, or `on-hold` / `in-progress` while provisioning). Cancel any unfinished provisioning, disable any partial account, then confirm `disabled`."
+          },
           "user": {
             "anyOf": [
               {
@@ -28484,6 +29224,19 @@
               }
             ],
             "description": "The person, in the `/users` shape."
+          },
+          "task_since": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Task Since",
+            "description": "When this work became due: the later of the last central change (account state; membership state or removal) and your last answer. `rp_state_updated_at` is only your last answer."
           },
           "write_revision": {
             "anyOf": [
@@ -28546,7 +29299,7 @@
               }
             ],
             "title": "Reason",
-            "description": "Why; replaced on every call, so omitting it clears the old one."
+            "description": "Why; replaced on every call, so omitting it clears the old one. Required when the state contradicts the central state: `disabled` or `declined` while the membership is active (or `pending-email`) in ACCESS."
           },
           "rp_person_id": {
             "anyOf": [
@@ -28581,6 +29334,500 @@
           "rp_state"
         ],
         "title": "ProjectAccountUserUpdate"
+      },
+      "ProjectAccountUserWriteResponse": {
+        "properties": {
+          "project_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Project Id"
+          },
+          "resource_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resource Id"
+          },
+          "person_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Person Id"
+          },
+          "project_account_user_id": {
+            "type": "integer",
+            "title": "Project Account User Id"
+          },
+          "project_account_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Project Account Id"
+          },
+          "grant_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Grant Number"
+          },
+          "rp_project_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rp Project Id",
+            "description": "The RP's own id for the project; null until mapped."
+          },
+          "project_title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Project Title"
+          },
+          "resource_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resource Name"
+          },
+          "first_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First Name"
+          },
+          "last_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Name"
+          },
+          "central_username": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Central Username"
+          },
+          "role_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Role Type"
+          },
+          "central_state": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Central State",
+            "description": "The central state (project_account_users.user_account_state)."
+          },
+          "is_removed": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Is Removed",
+            "description": "Removed from the project, as opposed to inactive because the allocation expired or ran out."
+          },
+          "rp_state": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rp State",
+            "description": "The RP's state: provisioned | disabled | declined | on-hold | in-progress | suspended, or pending until the RP answers."
+          },
+          "rp_state_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rp State Reason"
+          },
+          "rp_operation": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "provision",
+                  "disable"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rp Operation",
+            "description": "Operation acknowledged by the RP with its held/in-progress state; null for completed answers or when the intent isn't known."
+          },
+          "rp_state_updated_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rp State Updated At"
+          },
+          "total_charged": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total Charged"
+          },
+          "current_allocation_charged": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Current Allocation Charged"
+          },
+          "central_effect": {
+            "type": "string",
+            "enum": [
+              "central_updated",
+              "ticket_queued",
+              "none"
+            ],
+            "title": "Central Effect",
+            "description": "What this write did in ACCESS. `central_updated`: your state contradicted the central state and ACCESS followed it. `ticket_queued`: it contradicted the central state and ACCESS staff will review it (see `/tasks/exceptions`). `none`: nothing changed centrally.",
+            "default": "none"
+          }
+        },
+        "type": "object",
+        "required": [
+          "project_account_user_id"
+        ],
+        "title": "ProjectAccountUserWriteResponse",
+        "description": "The membership after `PATCH /project_account_users/{project_account_user_id}`."
+      },
+      "ProjectAccountWriteResponse": {
+        "properties": {
+          "project_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Project Id"
+          },
+          "rp_project_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rp Project Id"
+          },
+          "resource_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resource Id"
+          },
+          "resource_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resource Name"
+          },
+          "project_account_id": {
+            "type": "integer",
+            "title": "Project Account Id"
+          },
+          "central_state": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Central State",
+            "description": "The account's central state (project_accounts.allocation_state)."
+          },
+          "rp_state": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rp State",
+            "description": "The RP's state for the account (project_accounts.sp_state): active | inactive | declined | on-hold | in-progress, or pending until the RP answers."
+          },
+          "rp_operation": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "activate",
+                  "deactivate"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rp Operation",
+            "description": "Operation acknowledged by the RP with its held/in-progress state; null for completed answers or when the intent isn't known."
+          },
+          "rp_state_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rp State Reason"
+          },
+          "rp_state_updated_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rp State Updated At"
+          },
+          "total_allocation": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total Allocation"
+          },
+          "total_charged": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total Charged"
+          },
+          "current_allocation": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Current Allocation"
+          },
+          "balance": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Balance"
+          },
+          "initial_start_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Initial Start Date"
+          },
+          "current_allocation_start_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Current Allocation Start Date"
+          },
+          "end_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End Date"
+          },
+          "current_request_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Current Request Id",
+            "description": "The request of the account's current allocation."
+          },
+          "allocations": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/AllocationInAccount"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Allocations",
+            "description": "The account's allocations, newest first; present only with `allocations=true`."
+          },
+          "central_effect": {
+            "type": "string",
+            "enum": [
+              "central_updated",
+              "ticket_queued",
+              "none"
+            ],
+            "title": "Central Effect",
+            "description": "What this write did in ACCESS. `central_updated`: your state contradicted the central state and ACCESS followed it. `ticket_queued`: it contradicted the central state and ACCESS staff will review it (see `/tasks/exceptions`). `none`: nothing changed centrally.",
+            "default": "none"
+          }
+        },
+        "type": "object",
+        "required": [
+          "project_account_id"
+        ],
+        "title": "ProjectAccountWriteResponse",
+        "description": "The account after `PATCH /project_accounts/{project_account_id}`."
       },
       "ProjectHistoryEntry": {
         "properties": {
@@ -28752,6 +29999,20 @@
                 "type": "null"
               }
             ]
+          },
+          "secondary_fields_of_science": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/FieldOfScienceRef"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Secondary Fields Of Science"
           },
           "rp_project_id": {
             "anyOf": [
@@ -29884,6 +31145,159 @@
           "resource_username"
         ],
         "title": "ResourceUsername"
+      },
+      "RpStateException": {
+        "properties": {
+          "rp_state_exception_id": {
+            "type": "integer",
+            "title": "Rp State Exception Id"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind",
+            "description": "`pi_membership`: you disabled or declined the PI's account. `account_refused`: you have an account `inactive` that ACCESS has active. `account_declined` / `action_declined`: you declined it. `action_on_declined_account`: a new action arrived for an account you declined, and was recorded `declined`. `account_low_balance`: ACCESS inactivated the account to follow you (under 1% of the allocation left) and won't reactivate it until a new award arrives."
+          },
+          "resource_id": {
+            "type": "integer",
+            "title": "Resource Id"
+          },
+          "project_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Project Id"
+          },
+          "project_account_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Project Account Id"
+          },
+          "project_account_user_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Project Account User Id"
+          },
+          "action_resource_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Action Resource Id"
+          },
+          "person_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Person Id",
+            "description": "The person, for a membership."
+          },
+          "rp_state": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rp State",
+            "description": "The state you reported."
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason",
+            "description": "The reason you gave."
+          },
+          "central_state": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Central State",
+            "description": "The central state when you reported it."
+          },
+          "blocks_reactivation": {
+            "type": "boolean",
+            "title": "Blocks Reactivation",
+            "description": "ACCESS won't reactivate the account until a renewal, supplement, transfer or appeal adds to it.",
+            "default": false
+          },
+          "ticket_status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ticket Status",
+            "description": "`pending` until the ACCESS ticket is created, then `created` (`failed` if it couldn't be). Null when no ticket is needed."
+          },
+          "jira_key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Jira Key",
+            "description": "The ACCESS ticket, once created."
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "rp_state_exception_id",
+          "kind",
+          "resource_id",
+          "created_at"
+        ],
+        "title": "RpStateException",
+        "description": "One of your answers that contradicts the central state and is waiting on\nACCESS. Informational: there is nothing to clear."
       },
       "SiteCapabilities": {
         "properties": {

@@ -1,0 +1,347 @@
+{
+  "populated_list": {
+    "method": "GET",
+    "path": "/v1/users/123/maps?limit=1&include_total=true",
+    "status": 200,
+    "body": {
+      "data": [
+        {
+          "people_map_id": 456,
+          "person_id": 123,
+          "rp_person_id": "local-123",
+          "is_primary": true
+        }
+      ],
+      "pagination": {
+        "limit": 1,
+        "offset": 0,
+        "returned": 1,
+        "has_more": true,
+        "total": 2
+      },
+      "links": {
+        "next": "/v1/users/123/maps?limit=1&offset=1&include_total=true",
+        "previous": null
+      }
+    }
+  },
+  "empty_list": {
+    "method": "GET",
+    "path": "/v1/users/124/maps",
+    "status": 200,
+    "body": {
+      "data": [],
+      "pagination": {
+        "limit": 25,
+        "offset": 0,
+        "returned": 0,
+        "has_more": false,
+        "total": null
+      },
+      "links": {
+        "next": null,
+        "previous": null
+      }
+    }
+  },
+  "empty_list_with_total": {
+    "method": "GET",
+    "path": "/v1/users/124/maps?include_total=true",
+    "status": 200,
+    "body": {
+      "data": [],
+      "pagination": {
+        "limit": 25,
+        "offset": 0,
+        "returned": 0,
+        "has_more": false,
+        "total": 0
+      },
+      "links": {
+        "next": null,
+        "previous": null
+      }
+    }
+  },
+  "beyond_last_page": {
+    "method": "GET",
+    "path": "/v1/users/123/maps?limit=25&offset=50&include_total=true",
+    "status": 200,
+    "body": {
+      "data": [],
+      "pagination": {
+        "limit": 25,
+        "offset": 50,
+        "returned": 0,
+        "has_more": false,
+        "total": 2
+      },
+      "links": {
+        "next": null,
+        "previous": "/v1/users/123/maps?limit=25&offset=25&include_total=true"
+      }
+    }
+  },
+  "detail": {
+    "method": "GET",
+    "path": "/v1/projects/789",
+    "status": 200,
+    "body": {
+      "data": {
+        "project_id": 789,
+        "notification_version": 7,
+        "grant_number": "EXAMPLE-001",
+        "title": "Example research",
+        "abstract": null,
+        "grant_type": null,
+        "publications_verification_date": null,
+        "pi": null,
+        "organization": null,
+        "primary_field_of_science": null,
+        "secondary_fields_of_science": null,
+        "rp_project_id": null,
+        "history": null,
+        "project_users": null,
+        "project_accounts": null,
+        "publications": null
+      }
+    }
+  },
+  "lookup": {
+    "method": "GET",
+    "path": "/v1/states?search=PA",
+    "status": 200,
+    "body": {
+      "data": [
+        {
+          "id": 42,
+          "abbrev": "PA",
+          "name": "Pennsylvania",
+          "country_id": 1
+        }
+      ],
+      "pagination": {
+        "limit": 25,
+        "offset": 0,
+        "returned": 1,
+        "has_more": false,
+        "total": null
+      },
+      "links": {
+        "next": null,
+        "previous": null
+      }
+    }
+  },
+  "task_queue": {
+    "method": "GET",
+    "path": "/v1/tasks/unmapped_users",
+    "status": 200,
+    "body": {
+      "data": [
+        {
+          "person_id": 123,
+          "central_username": null,
+          "first_name": "Jane",
+          "last_name": "Smith",
+          "email": null,
+          "rp_person_ids": [],
+          "notification_version": null,
+          "rp_state": "normal",
+          "rp_state_reason": null,
+          "organization": null,
+          "academic_status": null,
+          "country_of_residence": null,
+          "is_suspended_centrally": null,
+          "citizenships": null,
+          "history": null,
+          "resource_user_accounts": null,
+          "resource_user_states": null,
+          "project_account_users": null,
+          "needs_rp_person_id": true,
+          "username_needed_for_resources": []
+        }
+      ],
+      "pagination": {
+        "limit": 100,
+        "offset": 0,
+        "returned": 1,
+        "has_more": false,
+        "total": null
+      },
+      "links": {
+        "next": null,
+        "previous": null
+      }
+    }
+  },
+  "task_summary": {
+    "method": "GET",
+    "path": "/v1/tasks/todo",
+    "status": 200,
+    "body": {
+      "data": [
+        {
+          "task": "unmapped_users",
+          "path": "/v1/tasks/unmapped_users",
+          "count": 1
+        }
+      ],
+      "pagination": {
+        "limit": 25,
+        "offset": 0,
+        "returned": 1,
+        "has_more": false,
+        "total": null
+      },
+      "links": {
+        "next": null,
+        "previous": null
+      }
+    }
+  },
+  "notification_acknowledgement": {
+    "method": "POST",
+    "path": "/v1/notifications/modified_users/123",
+    "status": 200,
+    "body": {
+      "data": {
+        "person_id": 123,
+        "acknowledged": true,
+        "updated": 1
+      }
+    },
+    "request_body": {
+      "notification_version": 7
+    }
+  },
+  "write_result": {
+    "method": "PATCH",
+    "path": "/v1/users/123/map/456",
+    "status": 200,
+    "body": {
+      "data": {
+        "people_map_id": 456,
+        "person_id": 123,
+        "rp_person_id": "local-123",
+        "is_primary": true
+      }
+    }
+  },
+  "validation_error": {
+    "method": "GET",
+    "path": "/v1/users?sort_by=unknown",
+    "status": 422,
+    "body": {
+      "code": "validation_error",
+      "message": "Invalid request.",
+      "field_errors": [
+        {
+          "location": [
+            "query",
+            "sort_by"
+          ],
+          "code": "invalid_sort_key",
+          "message": "Choose one of the documented values."
+        }
+      ],
+      "request_id": "example-request-1"
+    }
+  },
+  "conflict_error": {
+    "method": "POST",
+    "path": "/v1/notifications/modified_users/123",
+    "status": 409,
+    "body": {
+      "code": "notification_version_conflict",
+      "message": "The notification changed. Read and process the current version.",
+      "field_errors": [
+        {
+          "location": [
+            "body",
+            "notification_version"
+          ],
+          "code": "stale_notification_version",
+          "message": "The supplied notification version is no longer current."
+        }
+      ],
+      "request_id": "example-request-2"
+    }
+  },
+  "editable_detail": {
+    "method": "GET",
+    "path": "/v1/users/42/map/7",
+    "status": 200,
+    "body": {
+      "data": {
+        "people_map_id": 7,
+        "person_id": 42,
+        "rp_person_id": "local-42",
+        "is_primary": true
+      },
+      "meta": {
+        "write_revision": "r1-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      }
+    }
+  },
+  "missing_write_revision": {
+    "method": "PATCH",
+    "path": "/v1/users/42/map/7",
+    "status": 428,
+    "body": {
+      "code": "write_revision_required",
+      "message": "Read the detail and supply its write_revision in Expected-Revision.",
+      "field_errors": [
+        {
+          "location": [
+            "header",
+            "Expected-Revision"
+          ],
+          "code": "write_revision_required",
+          "message": "Read the detail and supply its write_revision in Expected-Revision."
+        }
+      ],
+      "request_id": "b7e9d53d-720d-492f-8ed5-f097e478fc83"
+    }
+  },
+  "stale_write_revision": {
+    "method": "PATCH",
+    "path": "/v1/users/42/map/7",
+    "status": 409,
+    "body": {
+      "code": "write_revision_conflict",
+      "message": "The record or its central intent changed. Refresh before editing.",
+      "field_errors": [
+        {
+          "location": [
+            "header",
+            "Expected-Revision"
+          ],
+          "code": "write_revision_conflict",
+          "message": "The record or its central intent changed. Refresh before editing."
+        }
+      ],
+      "request_id": "b7e9d53d-720d-492f-8ed5-f097e478fc83"
+    }
+  },
+  "idempotency_key_conflict": {
+    "method": "PATCH",
+    "path": "/v1/users/42/map/7",
+    "status": 409,
+    "body": {
+      "code": "idempotency_key_conflict",
+      "message": "This idempotency key was already used for a different request.",
+      "field_errors": [
+        {
+          "location": [
+            "header",
+            "Idempotency-Key"
+          ],
+          "code": "idempotency_key_conflict",
+          "message": "This idempotency key was already used for a different request."
+        }
+      ],
+      "request_id": "b7e9d53d-720d-492f-8ed5-f097e478fc83"
+    }
+  }
+}
