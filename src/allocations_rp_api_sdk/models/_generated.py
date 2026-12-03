@@ -2408,7 +2408,7 @@ class ResourceUserStateSync(RPModel):
     resource_name: str | None = Field(None, title="Resource Name")
     clear_missing: bool | None = Field(False, title="Clear Missing")
     """
-    Also clear the state of everyone on the resource who is not in `items`, making the list authoritative. Skipped if any item's person can't be identified, so a stale identifier never clears that person's state.
+    Also delete the state of everyone on the resource who is not in `items`. Use it only to remove states written for people who were never on the resource; to disable people who left, use `set_missing`. Skipped if any item's person can't be identified, so a stale identifier never clears that person's state.
     """
     set_missing: SetMissing | None = None
     """
