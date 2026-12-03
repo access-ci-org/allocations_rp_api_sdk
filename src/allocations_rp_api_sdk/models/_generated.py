@@ -444,16 +444,6 @@ class AuthorRef(RPModel):
     rp_person_ids: list[str] | None = Field(None, title="Rp Person Ids")
 
 
-class ClearedState(RPModel):
-    model_config = ConfigDict(
-        extra="allow",
-    )
-    person_id: int = Field(..., title="Person Id")
-    resource_user_state_id: int = Field(..., title="Resource User State Id")
-    previous_state: str = Field(..., title="Previous State")
-    rp_person_ids: list[str] | None = Field(None, title="Rp Person Ids")
-
-
 class CollectionPolicy(RPModel):
     model_config = ConfigDict(
         extra="allow",
@@ -611,6 +601,20 @@ class MergedUserAck(RPModel):
     """
 
 
+class MissingPerson(RPModel):
+    """
+    A person the list left out, and the state they had.
+    """
+
+    model_config = ConfigDict(
+        extra="allow",
+    )
+    person_id: int = Field(..., title="Person Id")
+    resource_user_state_id: int = Field(..., title="Resource User State Id")
+    previous_state: str = Field(..., title="Previous State")
+    rp_person_ids: list[str] | None = Field(None, title="Rp Person Ids")
+
+
 class ModifiedProjectAck(RPModel):
     model_config = ConfigDict(
         extra="allow",
@@ -633,17 +637,6 @@ class ModifiedUserAck(RPModel):
     """
     1 if this version was newly acknowledged; 0 on a repeat.
     """
-
-
-class MovedState(RPModel):
-    model_config = ConfigDict(
-        extra="allow",
-    )
-    person_id: int = Field(..., title="Person Id")
-    resource_user_state_id: int = Field(..., title="Resource User State Id")
-    previous_state: str = Field(..., title="Previous State")
-    resource_user_state: str = Field(..., title="Resource User State")
-    rp_person_ids: list[str] | None = Field(None, title="Rp Person Ids")
 
 
 class NotificationAckRequest(RPModel):
@@ -806,7 +799,7 @@ class ProjectAccountResponse(RPModel):
     end_date: date | None = Field(None, title="End Date")
     current_request_id: int | None = Field(None, title="Current Request Id")
     """
-    The request of the account's current allocation.
+    The request of the account's current allocation: its active one, or its last active one when none is active.
     """
     allocations: list[AllocationInAccount] | None = Field(None, title="Allocations")
     """
@@ -850,7 +843,7 @@ class ProjectAccountTask(RPModel):
     end_date: date | None = Field(None, title="End Date")
     current_request_id: int | None = Field(None, title="Current Request Id")
     """
-    The request of the account's current allocation.
+    The request of the account's current allocation: its active one, or its last active one when none is active.
     """
     allocations: list[AllocationInAccount] | None = Field(None, title="Allocations")
     """
@@ -1127,7 +1120,7 @@ class ProjectAccountWriteResponse(RPModel):
     end_date: date | None = Field(None, title="End Date")
     current_request_id: int | None = Field(None, title="Current Request Id")
     """
-    The request of the account's current allocation.
+    The request of the account's current allocation: its active one, or its last active one when none is active.
     """
     allocations: list[AllocationInAccount] | None = Field(None, title="Allocations")
     """
@@ -1400,22 +1393,6 @@ class RpStateException(RPModel):
     created_at: datetime = Field(..., title="Created At")
 
 
-class SetMissing(RPModel):
-    """
-    Move people the list leaves out from one state to another.
-    """
-
-    model_config = ConfigDict(
-        extra="allow",
-    )
-    from_state: str = Field(..., title="From State")
-    """
-    Only people currently in this state are moved.
-    """
-    to_state: str = Field(..., title="To State")
-    comment: str | None = Field(None, title="Comment")
-
-
 class SiteCapabilities(RPModel):
     model_config = ConfigDict(
         extra="allow",
@@ -1503,7 +1480,7 @@ class SyncCounts(RPModel):
     updated: int | None = Field(0, title="Updated")
     unchanged: int | None = Field(0, title="Unchanged")
     cleared: int | None = Field(0, title="Cleared")
-    moved: int | None = Field(0, title="Moved")
+    disabled: int | None = Field(0, title="Disabled")
     errors: int | None = Field(0, title="Errors")
 
 
@@ -2364,7 +2341,7 @@ class ProjectAccountInProject(RPModel):
     end_date: date | None = Field(None, title="End Date")
     current_request_id: int | None = Field(None, title="Current Request Id")
     """
-    The request of the account's current allocation.
+    The request of the account's current allocation: its active one, or its last active one when none is active.
     """
     allocations: list[AllocationInAccount] | None = Field(None, title="Allocations")
     """
@@ -2406,13 +2383,13 @@ class ResourceUserStateSync(RPModel):
     )
     resource_id: int | None = Field(None, title="Resource Id")
     resource_name: str | None = Field(None, title="Resource Name")
-    clear_missing: bool | None = Field(False, title="Clear Missing")
+    missing: Literal["clear", "disable"] | str | None = Field(None, title="Missing")
     """
-    Also delete the state of everyone on the resource who is not in `items`. Use it only to remove states written for people who were never on the resource; to disable people who left, use `set_missing`. Skipped if any item's person can't be identified, so a stale identifier never clears that person's state.
+    What to do with everyone on the resource who is not in `items`; unset leaves them alone. `clear` deletes their states; use it only to remove states written for people who were never on the resource. `disable` sets those whose state is `enabled` to `disabled`, keeping their rows, and leaves suspended, blocked and disabled people alone. Skipped if any item's person can't be identified, so a stale identifier never changes that person's state.
     """
-    set_missing: SetMissing | None = None
+    missing_comment: str | None = Field(None, title="Missing Comment")
     """
-    Move everyone on the resource who is not in `items` and is currently in `from_state` to `to_state`, keeping their rows. Not allowed with `clear_missing`. Skipped if any item's person can't be identified.
+    The comment written on each person `missing=disable` disables; without it their comment is cleared, as `PUT` does. Only allowed with `missing=disable`.
     """
     items: list[ResourceUserStateSyncItem] = Field(..., title="Items")
     """
@@ -2429,17 +2406,17 @@ class ResourceUserStateSyncResult(RPModel):
     dry_run: bool = Field(..., title="Dry Run")
     counts: SyncCounts
     items: list[SyncItemResult] = Field(..., title="Items")
-    cleared: list[ClearedState] = Field(..., title="Cleared")
+    cleared: list[MissingPerson] = Field(..., title="Cleared")
     """
-    States cleared (or, in a dry run, that would be) by `clear_missing`.
+    States cleared (or, in a dry run, that would be) by `missing=clear`.
     """
-    moved: list[MovedState] = Field(..., title="Moved")
+    disabled: list[MissingPerson] = Field(..., title="Disabled")
     """
-    People moved (or, in a dry run, who would be) by `set_missing`.
+    People disabled (or, in a dry run, who would be) by `missing=disable`; `previous_state` is always `enabled`.
     """
     missing_skipped_reason: str | None = Field(None, title="Missing Skipped Reason")
     """
-    Why `clear_missing` or `set_missing` changed nothing, when one was requested.
+    Why `missing` changed nobody, when it was requested.
     """
 
 

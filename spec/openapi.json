@@ -962,7 +962,7 @@
           "ALLOCATIONS"
         ],
         "summary": "List allocations",
-        "description": "The allocations on your resources: one per allocation request and\nresource, by allocation ID. Page with `limit` and `offset`.\n\n**Each allocation** carries its amounts, dates and central state, plus:\n\n- `allocating_action`: the action that created it, with your\n  `rp_state` (`pending` until you report `provisioned` or `declined`).\n  Answer it with `PATCH /action_resources/{action_resource_id}`.\n- `project_account`: the account it belongs to, with its central and\n  RP state.\n\n**Filters:** `project_id`, `grant_number`, `rp_project_id` (your ID for\nthe project), `resource_id`, `resource_name`, `central_state`,\n`rp_state` (of the allocating action), `account_rp_state`,\n`is_current` (the account's current, latest request; not \"still\nrunning\", use `end_after` for that), and the inclusive date ranges\n`start_after`, `start_before`, `end_after`, `end_before` (on the\nallocation's start and end dates).\n\n**Extras:** `additional_actions=true` nests each allocation's later\nactions (supplements, extensions, transfers, ...), newest first, in\nthe same shape as `allocating_action`. Together they are the\nallocation's full history. To see an action across all the\nallocations it touches (e.g. both sides of a transfer), use\n`/actions`.\n\nOnly active resources are covered unless\n`include_inactive_resources=true`.",
+        "description": "The allocations on your resources: one per allocation request and\nresource, by allocation ID. Page with `limit` and `offset`.\n\n**Each allocation** carries its amounts, dates and central state, plus:\n\n- `allocating_action`: the action that created it, with your\n  `rp_state` (`pending` until you report `provisioned` or `declined`).\n  Answer it with `PATCH /action_resources/{action_resource_id}`.\n- `project_account`: the account it belongs to, with its central and\n  RP state.\n\n**Filters:** `project_id`, `grant_number`, `rp_project_id` (your ID for\nthe project), `resource_id`, `resource_name`, `central_state`,\n`rp_state` (of the allocating action), `account_rp_state`,\n`is_current` (the account's active allocation, or its last active\none when none is active, so a renewal that hasn't started is not\ncurrent; not \"still running\", use `end_after` for that), and the inclusive date ranges\n`start_after`, `start_before`, `end_after`, `end_before` (on the\nallocation's start and end dates).\n\n**Extras:** `additional_actions=true` nests each allocation's later\nactions (supplements, extensions, transfers, ...), newest first, in\nthe same shape as `allocating_action`. Together they are the\nallocation's full history. To see an action across all the\nallocations it touches (e.g. both sides of a transfer), use\n`/actions`.\n\nOnly active resources are covered unless\n`include_inactive_resources=true`.",
         "operationId": "list_allocations",
         "security": [
           {
@@ -12834,7 +12834,7 @@
           "USERS"
         ],
         "summary": "Sync users' states on a resource",
-        "description": "Send your list of user states for one resource, and ACCESS is brought\nin line with it. Up to 20,000 items, in a body of at most 20,480,000\nbytes (about 1 KiB per item). A larger body gets 413\n`request_too_large`.\n\n**Body**\n\n- The resource: exactly one of `resource_id` or `resource_name`.\n- `items`: each names a person as `PUT /resource_user_states` does,\n  with a `resource_user_state` and optional `comment`, with the same\n  length limits.\n- `clear_missing` or `set_missing`: optional, not both; see below.\n\n**What happens**\n\n- Items that already match (same state and comment) are left alone and\n  add no history.\n- The rest are created or updated.\n- People your list leaves out keep their states, unless\n  `clear_missing` is true, which deletes their states. Use\n  `clear_missing` only to remove states written for people who were\n  never on the resource. To disable people who left, use `set_missing`.\n- `set_missing` is\n  `{\"from_state\": ..., \"to_state\": ..., \"comment\": ...}` (`comment` is\n  optional). People with a state on the resource whom your list leaves\n  out, and who are currently in `from_state`, are moved to `to_state`.\n  For example, send your enabled users with\n  `{\"from_state\": \"enabled\", \"to_state\": \"disabled\"}`. Missing people in\n  any other state are left alone, and their rows are kept. Both states\n  must be listed by `/resource_user_state_types` and must differ.\n  `set_missing` with `clear_missing` is a 422. Moved people are listed\n  in `moved` and counted in `counts.moved`. Leaving out `comment`\n  clears a moved person's existing comment, the same as `PUT`.\n- If any item can't be matched to a person, `clear_missing` and\n  `set_missing` change nobody and `missing_skipped_reason` says why, so\n  a typo can't clear or move someone.\n- Items that can't be applied are reported with a code\n  (`not_found`, `ambiguous_identifier`, `invalid_choice`,\n  `duplicate_person`); the rest are applied in one transaction.\n\n**Options**\n\n- `dry_run=true`: the same report, nothing written.\n- No `Expected-Revision` is needed: your list is the truth.\n- `Idempotency-Key` makes a retry safe.\n\n**More than 20,000 people on a resource**\n\n`clear_missing` and `set_missing` act on everyone the request leaves out,\nso they only work when your whole list fits in one request. With more\nthan 20,000 people, use neither:\n\n1. Split your list into syncs of at most 20,000 items, without\n   `clear_missing` or `set_missing`. Put each person in only one of them.\n2. Page through `GET /resource_user_states?resource_name=...` and note\n   the states of people who aren't on your list.\n3. Clear those one at a time with\n   `DELETE /resource_user_states/{resource_user_state_id}`, or change\n   them with `PUT`, sending the `meta.write_revision` from the detail\n   GET as `Expected-Revision`.",
+        "description": "Send your list of user states for one resource, and ACCESS is brought\nin line with it. Up to 20,000 items, in a body of at most 20,480,000\nbytes (about 1 KiB per item). A larger body gets 413\n`request_too_large`.\n\n**Body**\n\n- The resource: exactly one of `resource_id` or `resource_name`.\n- `items`: each names a person as `PUT /resource_user_states` does,\n  with a `resource_user_state` and optional `comment`, with the same\n  length limits.\n- `missing` and `missing_comment`: optional; see below.\n\n**What happens**\n\n- Items that already match (same state and comment) are left alone and\n  add no history.\n- The rest are created or updated.\n- People your list leaves out keep their states, unless you send\n  `missing`:\n  - `\"disable\"` sets the people on the resource whom your list leaves\n    out and whose state is `enabled` to `disabled`, keeping their rows.\n    Suspended, blocked and disabled people are left alone. They are\n    listed in `disabled` and counted in `counts.disabled`. Send\n    `missing_comment` to write a comment on each of them; without it\n    their comment is cleared, the same as `PUT`.\n  - `\"clear\"` deletes their states. Use it only to remove states\n    written for people who were never on the resource. To mark people\n    who left, use `\"disable\"`. They are listed in `cleared` and counted\n    in `counts.cleared`.\n  - `missing_comment` without `\"disable\"` is a 422.\n- If any item can't be matched to a person, `missing` changes nobody\n  and `missing_skipped_reason` says why, so a typo can't clear or\n  disable someone.\n- Items that can't be applied are reported with a code\n  (`not_found`, `ambiguous_identifier`, `invalid_choice`,\n  `duplicate_person`); the rest are applied in one transaction.\n\n**Options**\n\n- `dry_run=true`: the same report, nothing written.\n- No `Expected-Revision` is needed: your list is the truth.\n- `Idempotency-Key` makes a retry safe.\n\n**More than 20,000 people on a resource**\n\n`missing` acts on everyone the request leaves out, so it only works\nwhen your whole list fits in one request. With more than 20,000\npeople, don't use it:\n\n1. Split your list into syncs of at most 20,000 items, without\n   `missing`. Put each person in only one of them.\n2. Page through `GET /resource_user_states?resource_name=...` and note\n   the states of people who aren't on your list.\n3. Clear those one at a time with\n   `DELETE /resource_user_states/{resource_user_state_id}`, or change\n   them with `PUT`, sending the `meta.write_revision` from the detail\n   GET as `Expected-Revision`.",
         "operationId": "sync_resource_user_states",
         "security": [
           {
@@ -25123,36 +25123,6 @@
         ],
         "title": "AuthorRef"
       },
-      "ClearedState": {
-        "properties": {
-          "person_id": {
-            "type": "integer",
-            "title": "Person Id"
-          },
-          "resource_user_state_id": {
-            "type": "integer",
-            "title": "Resource User State Id"
-          },
-          "previous_state": {
-            "type": "string",
-            "title": "Previous State"
-          },
-          "rp_person_ids": {
-            "items": {
-              "type": "string"
-            },
-            "type": "array",
-            "title": "Rp Person Ids"
-          }
-        },
-        "type": "object",
-        "required": [
-          "person_id",
-          "resource_user_state_id",
-          "previous_state"
-        ],
-        "title": "ClearedState"
-      },
       "CollectionPolicy": {
         "properties": {
           "default": {
@@ -26957,6 +26927,37 @@
         ],
         "title": "MergedUserNotification"
       },
+      "MissingPerson": {
+        "properties": {
+          "person_id": {
+            "type": "integer",
+            "title": "Person Id"
+          },
+          "resource_user_state_id": {
+            "type": "integer",
+            "title": "Resource User State Id"
+          },
+          "previous_state": {
+            "type": "string",
+            "title": "Previous State"
+          },
+          "rp_person_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Rp Person Ids"
+          }
+        },
+        "type": "object",
+        "required": [
+          "person_id",
+          "resource_user_state_id",
+          "previous_state"
+        ],
+        "title": "MissingPerson",
+        "description": "A person the list left out, and the state they had."
+      },
       "ModifiedProjectAck": {
         "properties": {
           "project_id": {
@@ -27212,41 +27213,6 @@
           "notification_version"
         ],
         "title": "ModifiedUserNotification"
-      },
-      "MovedState": {
-        "properties": {
-          "person_id": {
-            "type": "integer",
-            "title": "Person Id"
-          },
-          "resource_user_state_id": {
-            "type": "integer",
-            "title": "Resource User State Id"
-          },
-          "previous_state": {
-            "type": "string",
-            "title": "Previous State"
-          },
-          "resource_user_state": {
-            "type": "string",
-            "title": "Resource User State"
-          },
-          "rp_person_ids": {
-            "items": {
-              "type": "string"
-            },
-            "type": "array",
-            "title": "Rp Person Ids"
-          }
-        },
-        "type": "object",
-        "required": [
-          "person_id",
-          "resource_user_state_id",
-          "previous_state",
-          "resource_user_state"
-        ],
-        "title": "MovedState"
       },
       "NotificationAckRequest": {
         "properties": {
@@ -27933,7 +27899,7 @@
               }
             ],
             "title": "Current Request Id",
-            "description": "The request of the account's current allocation."
+            "description": "The request of the account's current allocation: its active one, or its last active one when none is active."
           },
           "allocations": {
             "anyOf": [
@@ -28175,7 +28141,7 @@
               }
             ],
             "title": "Current Request Id",
-            "description": "The request of the account's current allocation."
+            "description": "The request of the account's current allocation: its active one, or its last active one when none is active."
           },
           "allocations": {
             "anyOf": [
@@ -28402,7 +28368,7 @@
               }
             ],
             "title": "Current Request Id",
-            "description": "The request of the account's current allocation."
+            "description": "The request of the account's current allocation: its active one, or its last active one when none is active."
           },
           "allocations": {
             "anyOf": [
@@ -29962,7 +29928,7 @@
               }
             ],
             "title": "Current Request Id",
-            "description": "The request of the account's current allocation."
+            "description": "The request of the account's current allocation: its active one, or its last active one when none is active."
           },
           "allocations": {
             "anyOf": [
@@ -31034,22 +31000,34 @@
             ],
             "title": "Resource Name"
           },
-          "clear_missing": {
-            "type": "boolean",
-            "title": "Clear Missing",
-            "description": "Also delete the state of everyone on the resource who is not in `items`. Use it only to remove states written for people who were never on the resource; to disable people who left, use `set_missing`. Skipped if any item's person can't be identified, so a stale identifier never clears that person's state.",
-            "default": false
-          },
-          "set_missing": {
+          "missing": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/SetMissing"
+                "type": "string",
+                "enum": [
+                  "clear",
+                  "disable"
+                ]
               },
               {
                 "type": "null"
               }
             ],
-            "description": "Move everyone on the resource who is not in `items` and is currently in `from_state` to `to_state`, keeping their rows. Not allowed with `clear_missing`. Skipped if any item's person can't be identified."
+            "title": "Missing",
+            "description": "What to do with everyone on the resource who is not in `items`; unset leaves them alone. `clear` deletes their states; use it only to remove states written for people who were never on the resource. `disable` sets those whose state is `enabled` to `disabled`, keeping their rows, and leaves suspended, blocked and disabled people alone. Skipped if any item's person can't be identified, so a stale identifier never changes that person's state."
+          },
+          "missing_comment": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Missing Comment",
+            "description": "The comment written on each person `missing=disable` disables; without it their comment is cleared, as `PUT` does. Only allowed with `missing=disable`."
           },
           "items": {
             "items": {
@@ -31160,19 +31138,19 @@
           },
           "cleared": {
             "items": {
-              "$ref": "#/components/schemas/ClearedState"
+              "$ref": "#/components/schemas/MissingPerson"
             },
             "type": "array",
             "title": "Cleared",
-            "description": "States cleared (or, in a dry run, that would be) by `clear_missing`."
+            "description": "States cleared (or, in a dry run, that would be) by `missing=clear`."
           },
-          "moved": {
+          "disabled": {
             "items": {
-              "$ref": "#/components/schemas/MovedState"
+              "$ref": "#/components/schemas/MissingPerson"
             },
             "type": "array",
-            "title": "Moved",
-            "description": "People moved (or, in a dry run, who would be) by `set_missing`."
+            "title": "Disabled",
+            "description": "People disabled (or, in a dry run, who would be) by `missing=disable`; `previous_state` is always `enabled`."
           },
           "missing_skipped_reason": {
             "anyOf": [
@@ -31184,7 +31162,7 @@
               }
             ],
             "title": "Missing Skipped Reason",
-            "description": "Why `clear_missing` or `set_missing` changed nothing, when one was requested."
+            "description": "Why `missing` changed nobody, when it was requested."
           }
         },
         "type": "object",
@@ -31195,7 +31173,7 @@
           "counts",
           "items",
           "cleared",
-          "moved"
+          "disabled"
         ],
         "title": "ResourceUserStateSyncResult"
       },
@@ -31495,43 +31473,6 @@
         ],
         "title": "RpStateException",
         "description": "One of your answers that contradicts the central state and is waiting on\nACCESS. Informational: there is nothing to clear."
-      },
-      "SetMissing": {
-        "properties": {
-          "from_state": {
-            "type": "string",
-            "maxLength": 64,
-            "minLength": 1,
-            "title": "From State",
-            "description": "Only people currently in this state are moved."
-          },
-          "to_state": {
-            "type": "string",
-            "maxLength": 64,
-            "minLength": 1,
-            "title": "To State"
-          },
-          "comment": {
-            "anyOf": [
-              {
-                "type": "string",
-                "maxLength": 500
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Comment"
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "required": [
-          "from_state",
-          "to_state"
-        ],
-        "title": "SetMissing",
-        "description": "Move people the list leaves out from one state to another."
       },
       "SiteCapabilities": {
         "properties": {
@@ -31849,9 +31790,9 @@
             "title": "Cleared",
             "default": 0
           },
-          "moved": {
+          "disabled": {
             "type": "integer",
-            "title": "Moved",
+            "title": "Disabled",
             "default": 0
           },
           "errors": {

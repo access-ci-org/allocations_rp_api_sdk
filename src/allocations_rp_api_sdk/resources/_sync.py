@@ -5253,8 +5253,8 @@ class ResourceUserStates:
         items: List[m.ResourceUserStateSyncItem | Dict[str, Any]],
         resource_id: int | None | NotGiven = NOT_GIVEN,
         resource_name: str | None | NotGiven = NOT_GIVEN,
-        clear_missing: bool | None | NotGiven = NOT_GIVEN,
-        set_missing: m.SetMissing | Dict[str, Any] | None | NotGiven = NOT_GIVEN,
+        missing: Literal["clear", "disable"] | None | NotGiven = NOT_GIVEN,
+        missing_comment: str | None | NotGiven = NOT_GIVEN,
         dry_run: bool | None = None,
         idempotency_key: str | None = None,
     ) -> m.ResourceUserStateSyncResult:
@@ -5271,8 +5271,8 @@ class ResourceUserStates:
                 "items": items,
                 "resource_id": resource_id,
                 "resource_name": resource_name,
-                "clear_missing": clear_missing,
-                "set_missing": set_missing,
+                "missing": missing,
+                "missing_comment": missing_comment,
             },
             idempotency_key=idempotency_key,
         )
