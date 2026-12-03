@@ -962,7 +962,7 @@
           "ALLOCATIONS"
         ],
         "summary": "List allocations",
-        "description": "The allocations on your resources: one per allocation request and\nresource, by allocation ID. Page with `limit` and `offset`.\n\n**Each allocation** carries its amounts, dates and central state, plus:\n\n- `allocating_action`: the action that created it, with your\n  `rp_state` (`pending` until you report `provisioned` or `declined`).\n  Answer it with `PATCH /action_resources/{action_resource_id}`.\n- `project_account`: the account it belongs to, with its central and\n  RP state.\n\n**Filters:** `project_id`, `grant_number`, `rp_project_id` (your ID for\nthe project), `resource_id`, `resource_name`, `central_state`,\n`rp_state` (of the allocating action), `account_rp_state`,\n`is_current` (the account's current request), `start_after`,\n`end_before`.\n\n**Extras:** `additional_actions=true` nests each allocation's later\nactions (supplements, extensions, transfers, ...), newest first, in\nthe same shape as `allocating_action`. Together they are the\nallocation's full history. To see an action across all the\nallocations it touches (e.g. both sides of a transfer), use\n`/actions`.\n\nOnly active resources are covered unless\n`include_inactive_resources=true`.",
+        "description": "The allocations on your resources: one per allocation request and\nresource, by allocation ID. Page with `limit` and `offset`.\n\n**Each allocation** carries its amounts, dates and central state, plus:\n\n- `allocating_action`: the action that created it, with your\n  `rp_state` (`pending` until you report `provisioned` or `declined`).\n  Answer it with `PATCH /action_resources/{action_resource_id}`.\n- `project_account`: the account it belongs to, with its central and\n  RP state.\n\n**Filters:** `project_id`, `grant_number`, `rp_project_id` (your ID for\nthe project), `resource_id`, `resource_name`, `central_state`,\n`rp_state` (of the allocating action), `account_rp_state`,\n`is_current` (the account's current, latest request; not \"still\nrunning\", use `end_after` for that), and the inclusive date ranges\n`start_after`, `start_before`, `end_after`, `end_before` (on the\nallocation's start and end dates).\n\n**Extras:** `additional_actions=true` nests each allocation's later\nactions (supplements, extensions, transfers, ...), newest first, in\nthe same shape as `allocating_action`. Together they are the\nallocation's full history. To see an action across all the\nallocations it touches (e.g. both sides of a transfer), use\n`/actions`.\n\nOnly active resources are covered unless\n`include_inactive_resources=true`.",
         "operationId": "list_allocations",
         "security": [
           {
@@ -1211,6 +1211,40 @@
                 }
               ],
               "title": "Start After"
+            }
+          },
+          {
+            "name": "start_before",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Start Before"
+            }
+          },
+          {
+            "name": "end_after",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "End After"
             }
           },
           {
@@ -7789,6 +7823,40 @@
             }
           },
           {
+            "name": "start_before",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Start Before"
+            }
+          },
+          {
+            "name": "end_after",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "End After"
+            }
+          },
+          {
             "name": "end_before",
             "in": "query",
             "required": false,
@@ -8369,7 +8437,7 @@
           "PROJECTS"
         ],
         "summary": "List project accounts",
-        "description": "The allocation accounts projects hold on your resources.\n\n**Each account** carries:\n\n- `central_state`: the state in ACCESS.\n- `rp_state`: yours, with `rp_operation`, `rp_state_reason` and\n  `rp_state_updated_at`. `pending` until you answer, then `active`,\n  `inactive`, `declined`, `on-hold` or `in-progress`.\n\n**Filters:** `project_id`, `rp_project_id`, `resource_id`,\n`resource_name` (exact match), `central_state`, `rp_state`, and\n`state_mismatch` (`true`: central and RP state disagree, or pending or\nheld work remains).\n\n**Extras:** `allocations=true` nests each account's allocations, newest\nfirst, in the `/allocations` shape; `additional_actions=true` also nests\neach allocation's later actions (implies `allocations`). Members aren't nested here; use\n`/project_account_users` or `/projects?project_account_users=true`.\n\nOnly active resources are covered unless\n`include_inactive_resources=true`.",
+        "description": "The allocation accounts projects hold on your resources.\n\n**Each account** carries:\n\n- `central_state`: the state in ACCESS.\n- `rp_state`: yours, with `rp_operation`, `rp_state_reason` and\n  `rp_state_updated_at`. `pending` until you answer, then `active`,\n  `inactive`, `declined`, `on-hold` or `in-progress`.\n\n**Filters:** `project_id`, `rp_project_id`, `resource_id`,\n`resource_name` (exact match), `central_state`, `rp_state`, and\n`state_mismatch` (`true`: central and RP state disagree, or pending or\nheld work remains), and the inclusive date ranges `start_after`,\n`start_before`, `end_after`, `end_before` (on the account's start and\nend dates).\n\n**Extras:** `allocations=true` nests each account's allocations, newest\nfirst, in the `/allocations` shape; `additional_actions=true` also nests\neach allocation's later actions (implies `allocations`). Members aren't nested here; use\n`/project_account_users` or `/projects?project_account_users=true`.\n\nOnly active resources are covered unless\n`include_inactive_resources=true`.",
         "operationId": "list_project_accounts",
         "security": [
           {
@@ -8574,6 +8642,74 @@
                 }
               ],
               "title": "State Mismatch"
+            }
+          },
+          {
+            "name": "start_after",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Start After"
+            }
+          },
+          {
+            "name": "start_before",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Start Before"
+            }
+          },
+          {
+            "name": "end_after",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "End After"
+            }
+          },
+          {
+            "name": "end_before",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "End Before"
             }
           },
           {
