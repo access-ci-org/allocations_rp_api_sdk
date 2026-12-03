@@ -12473,7 +12473,7 @@
           "USERS"
         ],
         "summary": "Set a user's state on a resource",
-        "description": "Set a person's state on one of your resources, creating or replacing\nit. There is at most one state per person and resource, so repeating\nthe call just updates it.\n\n**Body**\n\n- The person: exactly one of `person_id`, `rp_person_id` (your ID)\n  or `resource_username` (a username the person holds on any of\n  your resources).\n- The resource: exactly one of `resource_id` or `resource_name`.\n- `resource_user_state`: required; one of\n  `GET /resource_user_state_types`.\n- `comment`: optional reason, replaced on every call, so leaving it\n  out clears the old one.\n\nNo username is needed on the target resource, so you can block someone\nwho has never logged in there. Every set, change and clear is kept in\nthe history.\n\n**Errors:** 404 for an unknown person or resource; 409 if a\n`resource_username` matches more than one person; 422 for an unknown\nstate or a missing or duplicated identifier.\n\nCreating a state needs no revision; replacing one needs its\n`Expected-Revision` (see below).\n\n### Revisions and retries\n\n- **Revision.** Every PATCH and DELETE, and a PUT that replaces an existing\n  resource user state, needs `Expected-Revision`: copy `meta.write_revision`\n  from the record's detail GET (or `write_revision` from a task queue item).\n  Missing returns 428 `write_revision_required`; stale returns 409\n  `write_revision_conflict`. It isn't an ETag. Creating a mapping or username\n  with POST needs none.\n- **Retries.** An optional `Idempotency-Key` replays a successful result for\n  24 hours, per site and operation. Reusing a key with a different payload,\n  target, extras or revision returns 409 `idempotency_key_conflict`. A replay\n  doesn't repeat emails or history.\n- **Help before writing.** `GET .../write-actions` on a record lists the\n  actions you can take, their fields, and whether your site may perform\n  them. It's optional and changes nothing.\n- **Notifications.** Acknowledgements send `notification_version`, not\n  `Expected-Revision`.",
+        "description": "Set a person's state on one of your resources, creating or replacing\nit. There is at most one state per person and resource, so repeating\nthe call just updates it.\n\n**Body**\n\n- The person: exactly one of `person_id`, `rp_person_id` (your ID)\n  or `resource_username` (a username the person holds on any of\n  your resources).\n- The resource: exactly one of `resource_id` or `resource_name`.\n- `resource_user_state`: required; one of\n  `GET /resource_user_state_types`.\n- `comment`: optional reason, up to 500 characters, replaced on every\n  call, so leaving it out clears the old one.\n\n`rp_person_id` and `resource_username` are at most 255 characters.\n\nNo username is needed on the target resource, so you can block someone\nwho has never logged in there. Every set, change and clear is kept in\nthe history.\n\n**Errors:** 404 for an unknown person or resource; 409 if a\n`resource_username` matches more than one person; 422 for an unknown\nstate or a missing or duplicated identifier.\n\nCreating a state needs no revision; replacing one needs its\n`Expected-Revision` (see below).\n\n### Revisions and retries\n\n- **Revision.** Every PATCH and DELETE, and a PUT that replaces an existing\n  resource user state, needs `Expected-Revision`: copy `meta.write_revision`\n  from the record's detail GET (or `write_revision` from a task queue item).\n  Missing returns 428 `write_revision_required`; stale returns 409\n  `write_revision_conflict`. It isn't an ETag. Creating a mapping or username\n  with POST needs none.\n- **Retries.** An optional `Idempotency-Key` replays a successful result for\n  24 hours, per site and operation. Reusing a key with a different payload,\n  target, extras or revision returns 409 `idempotency_key_conflict`. A replay\n  doesn't repeat emails or history.\n- **Help before writing.** `GET .../write-actions` on a record lists the\n  actions you can take, their fields, and whether your site may perform\n  them. It's optional and changes nothing.\n- **Notifications.** Acknowledgements send `notification_version`, not\n  `Expected-Revision`.",
         "operationId": "set_resource_user_state",
         "security": [
           {
@@ -12698,7 +12698,7 @@
           "USERS"
         ],
         "summary": "Sync users' states on a resource",
-        "description": "Send your list of user states for one resource, and ACCESS is brought\nin line with it. Up to 50,000 items.\n\n**Body**\n\n- The resource: exactly one of `resource_id` or `resource_name`.\n- `items`: each names a person as `PUT /resource_user_states` does,\n  with a `resource_user_state` and optional `comment`.\n- `clear_missing`: optional; see below.\n\n**What happens**\n\n- Items that already match (same state and comment) are left alone and\n  add no history.\n- The rest are created or updated.\n- People your list leaves out keep their states, unless\n  `clear_missing` is true, which clears them. If any item can't be\n  matched to a person, nothing is cleared and `clear_skipped_reason`\n  says why, so a typo can't clear someone.\n- Items that can't be applied are reported with a code\n  (`not_found`, `ambiguous_identifier`, `invalid_choice`,\n  `duplicate_person`); the rest are applied in one transaction.\n\n**Options**\n\n- `dry_run=true`: the same report, nothing written.\n- No `Expected-Revision` is needed: your list is the truth.\n- `Idempotency-Key` makes a retry safe.",
+        "description": "Send your list of user states for one resource, and ACCESS is brought\nin line with it. Up to 20,000 items, in a body of at most 20,480,000\nbytes (about 1 KiB per item). A larger body gets 413\n`request_too_large`.\n\n**Body**\n\n- The resource: exactly one of `resource_id` or `resource_name`.\n- `items`: each names a person as `PUT /resource_user_states` does,\n  with a `resource_user_state` and optional `comment`, with the same\n  length limits.\n- `clear_missing`: optional; see below.\n\n**What happens**\n\n- Items that already match (same state and comment) are left alone and\n  add no history.\n- The rest are created or updated.\n- People your list leaves out keep their states, unless\n  `clear_missing` is true, which clears them. If any item can't be\n  matched to a person, nothing is cleared and `clear_skipped_reason`\n  says why, so a typo can't clear someone.\n- Items that can't be applied are reported with a code\n  (`not_found`, `ambiguous_identifier`, `invalid_choice`,\n  `duplicate_person`); the rest are applied in one transaction.\n\n**Options**\n\n- `dry_run=true`: the same report, nothing written.\n- No `Expected-Revision` is needed: your list is the truth.\n- `Idempotency-Key` makes a retry safe.\n\n**More than 20,000 people on a resource**\n\n`clear_missing` clears everyone the request leaves out, so it only works\nwhen your whole list fits in one request. With more than 20,000 people,\ndon't use it:\n\n1. Split your list into syncs of at most 20,000 items, without\n   `clear_missing`. Put each person in only one of them.\n2. Page through `GET /resource_user_states?resource_name=...` and note\n   the states of people who aren't on your list.\n3. Clear those one at a time with\n   `DELETE /resource_user_states/{resource_user_state_id}`, sending the\n   `meta.write_revision` from its detail GET as `Expected-Revision`.",
         "operationId": "sync_resource_user_states",
         "security": [
           {
@@ -30876,9 +30876,9 @@
               "$ref": "#/components/schemas/ResourceUserStateSyncItem"
             },
             "type": "array",
-            "maxItems": 50000,
+            "maxItems": 20000,
             "title": "Items",
-            "description": "The RP's states for this resource, at most 50,000; one per person."
+            "description": "The RP's states for this resource, at most 20,000; one per person."
           }
         },
         "additionalProperties": false,
@@ -30905,6 +30905,7 @@
             "anyOf": [
               {
                 "type": "string",
+                "maxLength": 255,
                 "minLength": 1
               },
               {
@@ -30917,6 +30918,7 @@
             "anyOf": [
               {
                 "type": "string",
+                "maxLength": 255,
                 "minLength": 1
               },
               {
@@ -30927,13 +30929,15 @@
           },
           "resource_user_state": {
             "type": "string",
+            "maxLength": 64,
             "minLength": 1,
             "title": "Resource User State"
           },
           "comment": {
             "anyOf": [
               {
-                "type": "string"
+                "type": "string",
+                "maxLength": 500
               },
               {
                 "type": "null"
@@ -31023,6 +31027,7 @@
             "anyOf": [
               {
                 "type": "string",
+                "maxLength": 255,
                 "minLength": 1
               },
               {
@@ -31035,6 +31040,7 @@
             "anyOf": [
               {
                 "type": "string",
+                "maxLength": 255,
                 "minLength": 1
               },
               {
@@ -31068,13 +31074,15 @@
           },
           "resource_user_state": {
             "type": "string",
+            "maxLength": 64,
             "minLength": 1,
             "title": "Resource User State"
           },
           "comment": {
             "anyOf": [
               {
-                "type": "string"
+                "type": "string",
+                "maxLength": 500
               },
               {
                 "type": "null"

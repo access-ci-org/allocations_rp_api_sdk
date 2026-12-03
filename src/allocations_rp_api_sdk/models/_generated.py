@@ -2384,7 +2384,7 @@ class ResourceUserStateSync(RPModel):
     """
     items: list[ResourceUserStateSyncItem] = Field(..., title="Items")
     """
-    The RP's states for this resource, at most 50,000; one per person.
+    The RP's states for this resource, at most 20,000; one per person.
     """
 
 

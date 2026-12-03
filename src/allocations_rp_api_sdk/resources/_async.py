@@ -5232,7 +5232,8 @@ class AsyncResourceUserStates:
         """Sync users' states on a resource.
 
         Send your list of user states for one resource, and ACCESS is brought in line with
-        it. Up to 50,000 items."""
+        it. Up to 20,000 items, in a body of at most 20,480,000 bytes (about 1 KiB per
+        item). A larger body gets 413 `request_too_large`."""
         return await self._c._call(
             ops.sync_resource_user_states,
             (),
