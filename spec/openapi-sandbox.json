@@ -29051,7 +29051,7 @@
           "latitude": {
             "anyOf": [
               {
-                "type": "string"
+                "type": "number"
               },
               {
                 "type": "null"
@@ -29062,7 +29062,7 @@
           "longitude": {
             "anyOf": [
               {
-                "type": "string"
+                "type": "number"
               },
               {
                 "type": "null"

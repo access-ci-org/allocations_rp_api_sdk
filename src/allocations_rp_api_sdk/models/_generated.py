@@ -676,8 +676,8 @@ class Organization(RPModel):
     """
     country_id: int | None = Field(None, title="Country Id")
     state_id: int | None = Field(None, title="State Id")
-    latitude: str | None = Field(None, title="Latitude")
-    longitude: str | None = Field(None, title="Longitude")
+    latitude: float | None = Field(None, title="Latitude")
+    longitude: float | None = Field(None, title="Longitude")
     is_eligible: bool = Field(..., title="Is Eligible")
     organization_type_id: int | None = Field(None, title="Organization Type Id")
     last_screened: date | None = Field(None, title="Last Screened")
