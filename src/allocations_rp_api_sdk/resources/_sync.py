@@ -5254,6 +5254,7 @@ class ResourceUserStates:
         resource_id: int | None | NotGiven = NOT_GIVEN,
         resource_name: str | None | NotGiven = NOT_GIVEN,
         clear_missing: bool | None | NotGiven = NOT_GIVEN,
+        set_missing: m.SetMissing | Dict[str, Any] | None | NotGiven = NOT_GIVEN,
         dry_run: bool | None = None,
         idempotency_key: str | None = None,
     ) -> m.ResourceUserStateSyncResult:
@@ -5271,6 +5272,7 @@ class ResourceUserStates:
                 "resource_id": resource_id,
                 "resource_name": resource_name,
                 "clear_missing": clear_missing,
+                "set_missing": set_missing,
             },
             idempotency_key=idempotency_key,
         )

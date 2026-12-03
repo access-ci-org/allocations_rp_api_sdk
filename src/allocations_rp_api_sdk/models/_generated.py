@@ -635,6 +635,17 @@ class ModifiedUserAck(RPModel):
     """
 
 
+class MovedState(RPModel):
+    model_config = ConfigDict(
+        extra="allow",
+    )
+    person_id: int = Field(..., title="Person Id")
+    resource_user_state_id: int = Field(..., title="Resource User State Id")
+    previous_state: str = Field(..., title="Previous State")
+    resource_user_state: str = Field(..., title="Resource User State")
+    rp_person_ids: list[str] | None = Field(None, title="Rp Person Ids")
+
+
 class NotificationAckRequest(RPModel):
     model_config = ConfigDict(
         extra="allow",
@@ -1389,6 +1400,22 @@ class RpStateException(RPModel):
     created_at: datetime = Field(..., title="Created At")
 
 
+class SetMissing(RPModel):
+    """
+    Move people the list leaves out from one state to another.
+    """
+
+    model_config = ConfigDict(
+        extra="allow",
+    )
+    from_state: str = Field(..., title="From State")
+    """
+    Only people currently in this state are moved.
+    """
+    to_state: str = Field(..., title="To State")
+    comment: str | None = Field(None, title="Comment")
+
+
 class SiteCapabilities(RPModel):
     model_config = ConfigDict(
         extra="allow",
@@ -1476,6 +1503,7 @@ class SyncCounts(RPModel):
     updated: int | None = Field(0, title="Updated")
     unchanged: int | None = Field(0, title="Unchanged")
     cleared: int | None = Field(0, title="Cleared")
+    moved: int | None = Field(0, title="Moved")
     errors: int | None = Field(0, title="Errors")
 
 
@@ -2382,6 +2410,10 @@ class ResourceUserStateSync(RPModel):
     """
     Also clear the state of everyone on the resource who is not in `items`, making the list authoritative. Skipped if any item's person can't be identified, so a stale identifier never clears that person's state.
     """
+    set_missing: SetMissing | None = None
+    """
+    Move everyone on the resource who is not in `items` and is currently in `from_state` to `to_state`, keeping their rows. Not allowed with `clear_missing`. Skipped if any item's person can't be identified.
+    """
     items: list[ResourceUserStateSyncItem] = Field(..., title="Items")
     """
     The RP's states for this resource, at most 20,000; one per person.
@@ -2401,9 +2433,13 @@ class ResourceUserStateSyncResult(RPModel):
     """
     States cleared (or, in a dry run, that would be) by `clear_missing`.
     """
-    clear_skipped_reason: str | None = Field(None, title="Clear Skipped Reason")
+    moved: list[MovedState] = Field(..., title="Moved")
     """
-    Why `clear_missing` cleared nothing, when it was requested.
+    People moved (or, in a dry run, who would be) by `set_missing`.
+    """
+    missing_skipped_reason: str | None = Field(None, title="Missing Skipped Reason")
+    """
+    Why `clear_missing` or `set_missing` changed nothing, when one was requested.
     """
 
 
