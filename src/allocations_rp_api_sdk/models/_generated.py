@@ -1479,6 +1479,7 @@ class SyncCounts(RPModel):
     created: int | None = Field(0, title="Created")
     updated: int | None = Field(0, title="Updated")
     unchanged: int | None = Field(0, title="Unchanged")
+    merged: int | None = Field(0, title="Merged")
     cleared: int | None = Field(0, title="Cleared")
     disabled: int | None = Field(0, title="Disabled")
     errors: int | None = Field(0, title="Errors")
@@ -1488,9 +1489,7 @@ class SyncItemError(RPModel):
     model_config = ConfigDict(
         extra="allow",
     )
-    code: Literal["not_found", "ambiguous_identifier", "invalid_choice", "duplicate_person"] | str = Field(
-        ..., title="Code"
-    )
+    code: Literal["not_found", "ambiguous_identifier", "invalid_choice"] | str = Field(..., title="Code")
     field: str = Field(..., title="Field")
     message: str = Field(..., title="Message")
 
@@ -1507,7 +1506,10 @@ class SyncItemResult(RPModel):
     """
     Null when the person couldn't be identified.
     """
-    outcome: Literal["created", "updated", "unchanged", "error"] | str = Field(..., title="Outcome")
+    outcome: Literal["created", "updated", "unchanged", "merged", "error"] | str = Field(..., title="Outcome")
+    """
+    `merged`: another item for the same person was applied instead; see that item's result.
+    """
     resource_user_state_id: int | None = Field(None, title="Resource User State Id")
     """
     Null for a dry-run create and for errors.
@@ -2393,7 +2395,7 @@ class ResourceUserStateSync(RPModel):
     """
     items: list[ResourceUserStateSyncItem] = Field(..., title="Items")
     """
-    The RP's states for this resource, at most 20,000; one per person.
+    The RP's states for this resource, at most 20,000. Items for the same person are merged: the one with the most access wins (`enabled`, then `blocked`, `suspended`, `disabled`; any other state after those), the earliest item breaks a tie, and the others are reported as `merged`.
     """
 
 

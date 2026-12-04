@@ -12834,7 +12834,7 @@
           "USERS"
         ],
         "summary": "Sync users' states on a resource",
-        "description": "Send your list of user states for one resource, and ACCESS is brought\nin line with it. Up to 20,000 items, in a body of at most 20,480,000\nbytes (about 1 KiB per item). A larger body gets 413\n`request_too_large`.\n\n**Body**\n\n- The resource: exactly one of `resource_id` or `resource_name`.\n- `items`: each names a person as `PUT /resource_user_states` does,\n  with a `resource_user_state` and optional `comment`, with the same\n  length limits.\n- `missing` and `missing_comment`: optional; see below.\n\n**What happens**\n\n- Items that already match (same state and comment) are left alone and\n  add no history.\n- The rest are created or updated.\n- People your list leaves out keep their states, unless you send\n  `missing`:\n  - `\"disable\"` sets the people on the resource whom your list leaves\n    out and whose state is `enabled` to `disabled`, keeping their rows.\n    Suspended, blocked and disabled people are left alone. They are\n    listed in `disabled` and counted in `counts.disabled`. Send\n    `missing_comment` to write a comment on each of them; without it\n    their comment is cleared, the same as `PUT`.\n  - `\"clear\"` deletes their states. Use it only to remove states\n    written for people who were never on the resource. To mark people\n    who left, use `\"disable\"`. They are listed in `cleared` and counted\n    in `counts.cleared`.\n  - `missing_comment` without `\"disable\"` is a 422.\n- If any item can't be matched to a person, `missing` changes nobody\n  and `missing_skipped_reason` says why, so a typo can't clear or\n  disable someone.\n- Items that can't be applied are reported with a code\n  (`not_found`, `ambiguous_identifier`, `invalid_choice`,\n  `duplicate_person`); the rest are applied in one transaction.\n\n**Options**\n\n- `dry_run=true`: the same report, nothing written.\n- No `Expected-Revision` is needed: your list is the truth.\n- `Idempotency-Key` makes a retry safe.\n\n**More than 20,000 people on a resource**\n\n`missing` acts on everyone the request leaves out, so it only works\nwhen your whole list fits in one request. With more than 20,000\npeople, don't use it:\n\n1. Split your list into syncs of at most 20,000 items, without\n   `missing`. Put each person in only one of them.\n2. Page through `GET /resource_user_states?resource_name=...` and note\n   the states of people who aren't on your list.\n3. Clear those one at a time with\n   `DELETE /resource_user_states/{resource_user_state_id}`, or change\n   them with `PUT`, sending the `meta.write_revision` from the detail\n   GET as `Expected-Revision`.",
+        "description": "Send your list of user states for one resource, and ACCESS is brought\nin line with it. Up to 20,000 items, in a body of at most 20,480,000\nbytes (about 1 KiB per item). A larger body gets 413\n`request_too_large`.\n\n**Body**\n\n- The resource: exactly one of `resource_id` or `resource_name`.\n- `items`: each names a person as `PUT /resource_user_states` does,\n  with a `resource_user_state` and optional `comment`, with the same\n  length limits.\n- `missing` and `missing_comment`: optional; see below.\n\n**What happens**\n\n- Items that already match (same state and comment) are left alone and\n  add no history.\n- The rest are created or updated.\n- People your list leaves out keep their states, unless you send\n  `missing`:\n  - `\"disable\"` sets the people on the resource whom your list leaves\n    out and whose state is `enabled` to `disabled`, keeping their rows.\n    Suspended, blocked and disabled people are left alone. They are\n    listed in `disabled` and counted in `counts.disabled`. Send\n    `missing_comment` to write a comment on each of them; without it\n    their comment is cleared, the same as `PUT`.\n  - `\"clear\"` deletes their states. Use it only to remove states\n    written for people who were never on the resource. To mark people\n    who left, use `\"disable\"`. They are listed in `cleared` and counted\n    in `counts.cleared`.\n  - `missing_comment` without `\"disable\"` is a 422.\n- If any item can't be matched to a person, `missing` changes nobody\n  and `missing_skipped_reason` says why, so a typo can't clear or\n  disable someone.\n- Items that name the same person (for example two usernames of one\n  person) are merged. The item with the most access wins:\n  `enabled`, then `blocked`, `suspended`, `disabled`, and any other\n  state after those. The earliest item breaks a tie, and its\n  comment is the one written. The winner is reported as usual\n  (`created`, `updated` or `unchanged`). The others get the\n  outcome `merged` and are counted in `counts.merged`. The person\n  still counts as on your list for `missing`.\n- Items that can't be applied are reported with a code\n  (`not_found`, `ambiguous_identifier`, `invalid_choice`) and take\n  no part in a merge; the rest are applied in one transaction.\n\n**Options**\n\n- `dry_run=true`: the same report, nothing written.\n- No `Expected-Revision` is needed: your list is the truth.\n- `Idempotency-Key` makes a retry safe.\n\n**More than 20,000 people on a resource**\n\n`missing` acts on everyone the request leaves out, so it only works\nwhen your whole list fits in one request. With more than 20,000\npeople, don't use it:\n\n1. Split your list into syncs of at most 20,000 items, without\n   `missing`. Put each person in only one of them.\n2. Page through `GET /resource_user_states?resource_name=...` and note\n   the states of people who aren't on your list.\n3. Clear those one at a time with\n   `DELETE /resource_user_states/{resource_user_state_id}`, or change\n   them with `PUT`, sending the `meta.write_revision` from the detail\n   GET as `Expected-Revision`.",
         "operationId": "sync_resource_user_states",
         "security": [
           {
@@ -31036,7 +31036,7 @@
             "type": "array",
             "maxItems": 20000,
             "title": "Items",
-            "description": "The RP's states for this resource, at most 20,000; one per person."
+            "description": "The RP's states for this resource, at most 20,000. Items for the same person are merged: the one with the most access wins (`enabled`, then `blocked`, `suspended`, `disabled`; any other state after those), the earliest item breaks a tie, and the others are reported as `merged`."
           }
         },
         "additionalProperties": false,
@@ -31785,6 +31785,11 @@
             "title": "Unchanged",
             "default": 0
           },
+          "merged": {
+            "type": "integer",
+            "title": "Merged",
+            "default": 0
+          },
           "cleared": {
             "type": "integer",
             "title": "Cleared",
@@ -31811,8 +31816,7 @@
             "enum": [
               "not_found",
               "ambiguous_identifier",
-              "invalid_choice",
-              "duplicate_person"
+              "invalid_choice"
             ],
             "title": "Code"
           },
@@ -31858,9 +31862,11 @@
               "created",
               "updated",
               "unchanged",
+              "merged",
               "error"
             ],
-            "title": "Outcome"
+            "title": "Outcome",
+            "description": "`merged`: another item for the same person was applied instead; see that item's result."
           },
           "resource_user_state_id": {
             "anyOf": [
