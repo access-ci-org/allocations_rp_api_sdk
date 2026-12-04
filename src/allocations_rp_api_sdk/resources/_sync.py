@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from datetime import date, datetime
-from typing import TYPE_CHECKING, Any, Iterator, Dict, List, Literal
+from typing import TYPE_CHECKING, Any, Iterator, Dict, List, Literal, cast
 
 from .. import _operations as ops
 from .. import models as m
@@ -5746,21 +5746,22 @@ class Namespaces:
     tasks: Tasks
     users: Users
 
-    def _build_namespaces(self: Client) -> None:
-        self.action_resources = ActionResources(self)
-        self.actions = Actions(self)
-        self.allocations = Allocations(self)
-        self.lookups = Lookups(self)
-        self.notifications = Notifications(self)
-        self.project_account_users = ProjectAccountUsers(self)
-        self.project_accounts = ProjectAccounts(self)
-        self.project_users = ProjectUsers(self)
-        self.projects = Projects(self)
-        self.publications = Publications(self)
-        self.resource_user_accounts = ResourceUserAccounts(self)
-        self.resource_user_states = ResourceUserStates(self)
-        self.resource_user_summary = ResourceUserSummary(self)
-        self.resources = Resources(self)
-        self.sandbox = Sandbox(self)
-        self.tasks = Tasks(self)
-        self.users = Users(self)
+    def _build_namespaces(self) -> None:
+        client = cast("Client", self)
+        self.action_resources = ActionResources(client)
+        self.actions = Actions(client)
+        self.allocations = Allocations(client)
+        self.lookups = Lookups(client)
+        self.notifications = Notifications(client)
+        self.project_account_users = ProjectAccountUsers(client)
+        self.project_accounts = ProjectAccounts(client)
+        self.project_users = ProjectUsers(client)
+        self.projects = Projects(client)
+        self.publications = Publications(client)
+        self.resource_user_accounts = ResourceUserAccounts(client)
+        self.resource_user_states = ResourceUserStates(client)
+        self.resource_user_summary = ResourceUserSummary(client)
+        self.resources = Resources(client)
+        self.sandbox = Sandbox(client)
+        self.tasks = Tasks(client)
+        self.users = Users(client)

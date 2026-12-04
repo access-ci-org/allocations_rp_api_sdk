@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from enum import Enum
-from typing import Literal
+from typing import Final, Literal
 
 
 class Sentinel(Enum):
@@ -23,7 +23,7 @@ class Sentinel(Enum):
         return self is not Sentinel.NOT_GIVEN
 
 
-NOT_GIVEN = Sentinel.NOT_GIVEN
-DEFAULT_LIMIT = Sentinel.DEFAULT_LIMIT
+NOT_GIVEN: Final = Sentinel.NOT_GIVEN
+DEFAULT_LIMIT: Final = Sentinel.DEFAULT_LIMIT
 NotGiven = Literal[Sentinel.NOT_GIVEN]
 DefaultLimit = Literal[Sentinel.DEFAULT_LIMIT]

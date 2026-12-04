@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from datetime import date, datetime
-from typing import TYPE_CHECKING, Any, AsyncIterator, Dict, List, Literal
+from typing import TYPE_CHECKING, Any, AsyncIterator, Dict, List, Literal, cast
 
 from .. import _operations as ops
 from .. import models as m
@@ -5750,21 +5750,22 @@ class Namespaces:
     tasks: AsyncTasks
     users: AsyncUsers
 
-    def _build_namespaces(self: AsyncClient) -> None:
-        self.action_resources = AsyncActionResources(self)
-        self.actions = AsyncActions(self)
-        self.allocations = AsyncAllocations(self)
-        self.lookups = AsyncLookups(self)
-        self.notifications = AsyncNotifications(self)
-        self.project_account_users = AsyncProjectAccountUsers(self)
-        self.project_accounts = AsyncProjectAccounts(self)
-        self.project_users = AsyncProjectUsers(self)
-        self.projects = AsyncProjects(self)
-        self.publications = AsyncPublications(self)
-        self.resource_user_accounts = AsyncResourceUserAccounts(self)
-        self.resource_user_states = AsyncResourceUserStates(self)
-        self.resource_user_summary = AsyncResourceUserSummary(self)
-        self.resources = AsyncResources(self)
-        self.sandbox = AsyncSandbox(self)
-        self.tasks = AsyncTasks(self)
-        self.users = AsyncUsers(self)
+    def _build_namespaces(self) -> None:
+        client = cast("AsyncClient", self)
+        self.action_resources = AsyncActionResources(client)
+        self.actions = AsyncActions(client)
+        self.allocations = AsyncAllocations(client)
+        self.lookups = AsyncLookups(client)
+        self.notifications = AsyncNotifications(client)
+        self.project_account_users = AsyncProjectAccountUsers(client)
+        self.project_accounts = AsyncProjectAccounts(client)
+        self.project_users = AsyncProjectUsers(client)
+        self.projects = AsyncProjects(client)
+        self.publications = AsyncPublications(client)
+        self.resource_user_accounts = AsyncResourceUserAccounts(client)
+        self.resource_user_states = AsyncResourceUserStates(client)
+        self.resource_user_summary = AsyncResourceUserSummary(client)
+        self.resources = AsyncResources(client)
+        self.sandbox = AsyncSandbox(client)
+        self.tasks = AsyncTasks(client)
+        self.users = AsyncUsers(client)

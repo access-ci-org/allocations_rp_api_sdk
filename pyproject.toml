@@ -1,28 +1,62 @@
 [project]
-name = "allocations-rp-api-sdk"
-version = "0.1.0"
+name = "access-allocations-rp-api-sdk"
+version = "0.1.0b1"
 description = "Python SDK for the ACCESS Allocations RP API"
 readme = "README.md"
 requires-python = ">=3.10"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+keywords = ["access-ci", "allocations", "hpc", "api", "sdk"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "Intended Audience :: System Administrators",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Programming Language :: Python :: 3.15",
+    "Topic :: Software Development :: Libraries :: Python Modules",
+    "Typing :: Typed",
+]
+authors = [{ name = "ACCESS Allocations team" }]
 dependencies = [
     "httpx>=0.28",
     "pydantic>=2.7",
 ]
 
+[project.urls]
+Homepage = "https://github.com/access-ci-org/allocations_rp_api_sdk"
+Documentation = "https://rp-api-dev.access-ci.org/guide/user_guide/"
+Repository = "https://github.com/access-ci-org/allocations_rp_api_sdk"
+Issues = "https://github.com/access-ci-org/allocations_rp_api_sdk/issues"
+Changelog = "https://github.com/access-ci-org/allocations_rp_api_sdk/releases"
+
 [dependency-groups]
 dev = [
     "pytest>=8",
-    "respx>=0.21",
+    "respx>=0.22",
     "datamodel-code-generator>=0.26",
     "black>=24",
+    "mypy>=1.10",
+    "pyright>=1.1.380",
 ]
 
 [build-system]
-requires = ["hatchling"]
+requires = ["hatchling>=1.27"]
 build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/allocations_rp_api_sdk"]
+
+# The source distribution carries what is needed to build, test and regenerate
+# the package; local tool settings (uv.lock, .python-version, CI) stay in the repo only.
+[tool.hatch.build.targets.sdist]
+include = ["src", "tests", "spec", "scripts", "docs", "README.md", "LICENSE"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

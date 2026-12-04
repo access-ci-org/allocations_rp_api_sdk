@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from . import models as m
-from ._operation import Body, ExpectedRevision, Kind, Operation
+from ._operation import AckOperation, Body, ExpectedRevision, Kind, Operation, QueueOperation
 
 get_action_resource = Operation(
     id="get_action_resource",
@@ -588,7 +588,7 @@ list_todo_tasks = Operation(
     model=m.TaskSummary,
     history_params=frozenset(),
 )
-list_unmapped_project_tasks = Operation(
+list_unmapped_project_tasks = QueueOperation(
     id="list_unmapped_project_tasks",
     method="GET",
     path="/v1/tasks/unmapped_projects",
@@ -600,7 +600,7 @@ list_unmapped_project_tasks = Operation(
     history_params=frozenset({"project_history"}),
     drain_key=("project_id",),
 )
-list_new_allocation_tasks = Operation(
+list_new_allocation_tasks = QueueOperation(
     id="list_new_allocation_tasks",
     method="GET",
     path="/v1/tasks/new_allocations",
@@ -612,7 +612,7 @@ list_new_allocation_tasks = Operation(
     history_params=frozenset(),
     drain_key=("allocation_id",),
 )
-list_new_action_tasks = Operation(
+list_new_action_tasks = QueueOperation(
     id="list_new_action_tasks",
     method="GET",
     path="/v1/tasks/new_actions",
@@ -624,7 +624,7 @@ list_new_action_tasks = Operation(
     history_params=frozenset(),
     drain_key=("action_id",),
 )
-list_deactivate_project_account_tasks = Operation(
+list_deactivate_project_account_tasks = QueueOperation(
     id="list_deactivate_project_account_tasks",
     method="GET",
     path="/v1/tasks/deactivate_project_accounts",
@@ -636,7 +636,7 @@ list_deactivate_project_account_tasks = Operation(
     history_params=frozenset(),
     drain_key=("project_account_id",),
 )
-list_reactivate_project_account_tasks = Operation(
+list_reactivate_project_account_tasks = QueueOperation(
     id="list_reactivate_project_account_tasks",
     method="GET",
     path="/v1/tasks/reactivate_project_accounts",
@@ -648,7 +648,7 @@ list_reactivate_project_account_tasks = Operation(
     history_params=frozenset(),
     drain_key=("project_account_id",),
 )
-list_unmapped_user_tasks = Operation(
+list_unmapped_user_tasks = QueueOperation(
     id="list_unmapped_user_tasks",
     method="GET",
     path="/v1/tasks/unmapped_users",
@@ -660,7 +660,7 @@ list_unmapped_user_tasks = Operation(
     history_params=frozenset({"user_history"}),
     drain_key=("person_id",),
 )
-list_add_project_account_user_tasks = Operation(
+list_add_project_account_user_tasks = QueueOperation(
     id="list_add_project_account_user_tasks",
     method="GET",
     path="/v1/tasks/add_project_account_users",
@@ -672,7 +672,7 @@ list_add_project_account_user_tasks = Operation(
     history_params=frozenset({"user_history"}),
     drain_key=("project_account_user_id",),
 )
-list_remove_project_account_user_tasks = Operation(
+list_remove_project_account_user_tasks = QueueOperation(
     id="list_remove_project_account_user_tasks",
     method="GET",
     path="/v1/tasks/remove_project_account_users",
@@ -684,7 +684,7 @@ list_remove_project_account_user_tasks = Operation(
     history_params=frozenset({"user_history"}),
     drain_key=("project_account_user_id",),
 )
-list_exception_tasks = Operation(
+list_exception_tasks = QueueOperation(
     id="list_exception_tasks",
     method="GET",
     path="/v1/tasks/exceptions",
@@ -707,7 +707,7 @@ list_notification_summary = Operation(
     model=m.NotificationSummary,
     history_params=frozenset(),
 )
-list_modified_user_notifications = Operation(
+list_modified_user_notifications = QueueOperation(
     id="list_modified_user_notifications",
     method="GET",
     path="/v1/notifications/modified_users",
@@ -722,7 +722,7 @@ list_modified_user_notifications = Operation(
         "notification_version",
     ),
 )
-acknowledge_modified_user_notification = Operation(
+acknowledge_modified_user_notification = AckOperation(
     id="acknowledge_modified_user_notification",
     method="POST",
     path="/v1/notifications/modified_users/{person_id}",
@@ -735,7 +735,7 @@ acknowledge_modified_user_notification = Operation(
     ack_field="person_id",
     ack_item=m.ModifiedUserNotification,
 )
-list_modified_project_notifications = Operation(
+list_modified_project_notifications = QueueOperation(
     id="list_modified_project_notifications",
     method="GET",
     path="/v1/notifications/modified_projects",
@@ -750,7 +750,7 @@ list_modified_project_notifications = Operation(
         "notification_version",
     ),
 )
-acknowledge_modified_project_notification = Operation(
+acknowledge_modified_project_notification = AckOperation(
     id="acknowledge_modified_project_notification",
     method="POST",
     path="/v1/notifications/modified_projects/{project_id}",
@@ -763,7 +763,7 @@ acknowledge_modified_project_notification = Operation(
     ack_field="project_id",
     ack_item=m.ProjectResponse,
 )
-list_merged_user_notifications = Operation(
+list_merged_user_notifications = QueueOperation(
     id="list_merged_user_notifications",
     method="GET",
     path="/v1/notifications/merged_users",
@@ -775,7 +775,7 @@ list_merged_user_notifications = Operation(
     history_params=frozenset({"user_history"}),
     drain_key=("merged_user_id",),
 )
-acknowledge_merged_user_notification = Operation(
+acknowledge_merged_user_notification = AckOperation(
     id="acknowledge_merged_user_notification",
     method="POST",
     path="/v1/notifications/merged_users/{merged_user_id}",
@@ -788,7 +788,7 @@ acknowledge_merged_user_notification = Operation(
     ack_field="merged_user_id",
     ack_item=m.MergedUserNotification,
 )
-list_suspended_user_notifications = Operation(
+list_suspended_user_notifications = QueueOperation(
     id="list_suspended_user_notifications",
     method="GET",
     path="/v1/notifications/suspended_users",
@@ -803,7 +803,7 @@ list_suspended_user_notifications = Operation(
         "notification_version",
     ),
 )
-acknowledge_suspended_user_notification = Operation(
+acknowledge_suspended_user_notification = AckOperation(
     id="acknowledge_suspended_user_notification",
     method="POST",
     path="/v1/notifications/suspended_users/{suspension_id}",

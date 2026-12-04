@@ -37,9 +37,21 @@ class Operation:
     kind: Kind
     model: Optional[Type[RPModel]]
     history_params: FrozenSet[str]
-    drain_key: Optional[Tuple[str, ...]] = None
-    ack_field: Optional[str] = None
-    ack_item: Optional[Type[RPModel]] = None
 
     def __repr__(self) -> str:
-        return f"Operation({self.id})"
+        return f"{type(self).__name__}({self.id})"
+
+
+@dataclass(frozen=True, repr=False)
+class QueueOperation(Operation):
+    """A work-queue listing: ``drain_key`` names the fields that identify one entity."""
+
+    drain_key: Tuple[str, ...]
+
+
+@dataclass(frozen=True, repr=False)
+class AckOperation(Operation):
+    """A notification acknowledgement: the id is ``ack_field`` on an ``ack_item`` record."""
+
+    ack_field: str
+    ack_item: Type[RPModel]

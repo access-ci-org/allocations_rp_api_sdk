@@ -1,6 +1,9 @@
 # Errors
 
-All exceptions derive from `RPAPIError`.
+Errors from the API, the network and client settings derive from `RPAPIError`.
+Invalid arguments to a call (a blank path argument, a malformed
+`idempotency_key`, a missing `expected_revision`) raise `ValueError` or
+`TypeError` before anything is sent.
 
 ```
 RPAPIError

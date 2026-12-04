@@ -11,7 +11,7 @@ from . import _operations as ops
 from . import models as m
 from ._base import RPModel
 from ._config import Settings, resolve_settings
-from ._operation import Body, Operation
+from ._operation import AckOperation, Body, Operation, QueueOperation
 from ._paging import AsyncPage, DrainCursor, Page, effective_limit
 from ._sentinels import DEFAULT_LIMIT
 from ._transport import (
@@ -60,7 +60,7 @@ class _Core:
         )
 
     def _ack_arguments(
-        self, op: Operation, notification_or_id: Any, notification_version: Optional[int]
+        self, op: AckOperation, notification_or_id: Any, notification_version: Optional[int]
     ) -> Tuple[tuple, Optional[dict]]:
         if isinstance(notification_or_id, RPModel):
             if not isinstance(notification_or_id, op.ack_item):
@@ -69,7 +69,7 @@ class _Core:
                 )
             identifier = getattr(notification_or_id, op.ack_field)
             if op.body is not Body.NONE and notification_version is None:
-                notification_version = notification_or_id.notification_version
+                notification_version = getattr(notification_or_id, "notification_version")
         else:
             identifier = notification_or_id
         if op.body is Body.NONE:
@@ -83,7 +83,9 @@ class Client(_Core, SyncNamespaces):
     """Synchronous client.
 
     Settings come from the arguments, then ``RP_API_URL``, ``RP_API_SITE`` and
-    ``RP_API_KEY``. Pass ``http_client`` to supply your own ``httpx.Client``.
+    ``RP_API_KEY``. Pass ``http_client`` to supply your own ``httpx.Client``;
+    its own timeout then applies and ``timeout`` is ignored, and the SDK does
+    not close it.
     """
 
     def __init__(
@@ -152,7 +154,7 @@ class Client(_Core, SyncNamespaces):
             yield from page
             page = page.next_page()
 
-    def _drain(self, op: Operation, path_args: tuple, *, query: Optional[dict] = None) -> Iterator[Any]:
+    def _drain(self, op: QueueOperation, path_args: tuple, *, query: Optional[dict] = None) -> Iterator[Any]:
         cursor = DrainCursor(op.drain_key, int((query or {}).get("offset") or 0))
         while True:
             page = self._call(op, path_args, query={**(query or {}), "offset": cursor.offset})
@@ -162,7 +164,7 @@ class Client(_Core, SyncNamespaces):
             yield from fresh
 
     def _acknowledge(
-        self, op: Operation, notification_or_id: Any, *, notification_version: Optional[int] = None
+        self, op: AckOperation, notification_or_id: Any, *, notification_version: Optional[int] = None
     ) -> Any:
         path_args, body = self._ack_arguments(op, notification_or_id, notification_version)
         return self._call(op, path_args, body=body)
@@ -238,7 +240,7 @@ class AsyncClient(_Core, AsyncNamespaces):
                 yield item
             page = await page.next_page()
 
-    async def _drain(self, op: Operation, path_args: tuple, *, query: Optional[dict] = None) -> AsyncIterator[Any]:
+    async def _drain(self, op: QueueOperation, path_args: tuple, *, query: Optional[dict] = None) -> AsyncIterator[Any]:
         cursor = DrainCursor(op.drain_key, int((query or {}).get("offset") or 0))
         while True:
             page = await self._call(op, path_args, query={**(query or {}), "offset": cursor.offset})
@@ -249,7 +251,7 @@ class AsyncClient(_Core, AsyncNamespaces):
                 yield item
 
     async def _acknowledge(
-        self, op: Operation, notification_or_id: Any, *, notification_version: Optional[int] = None
+        self, op: AckOperation, notification_or_id: Any, *, notification_version: Optional[int] = None
     ) -> Any:
         path_args, body = self._ack_arguments(op, notification_or_id, notification_version)
         return await self._call(op, path_args, body=body)

@@ -6,6 +6,7 @@ import pytest
 
 import generate
 from allocations_rp_api_sdk import AsyncPage, Page
+from allocations_rp_api_sdk._version import DISTRIBUTION
 from support import KEY, SITE, SPEC, deref, json_response, reply, sample, synth
 
 HTTP = generate.HTTP_METHODS
@@ -95,7 +96,7 @@ def test_operation(case, harness, router):
     assert request.url.path == case.url
     assert request.headers["xa-site"] == SITE
     assert request.headers["xa-api-key"] == KEY
-    assert request.headers["user-agent"].startswith("allocations-rp-api-sdk/")
+    assert request.headers["user-agent"].startswith(f"{DISTRIBUTION}/")
     if entry.role != "ack":
         want = [pair for name, value in case.query.items() for pair in expected_pairs(name, value)]
         assert sorted(request.url.params.multi_items()) == sorted(want)

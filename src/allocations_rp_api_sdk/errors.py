@@ -219,13 +219,22 @@ def error_class(status: int, code: Optional[str]) -> type:
     return APIStatusError
 
 
-def _scrub(text: Optional[str], secrets: tuple) -> Optional[str]:
-    if text is None:
-        return None
+def _scrub(text: str, secrets: tuple) -> str:
     for secret in secrets:
         if secret:
             text = text.replace(secret, "***")
     return text
+
+
+def _location(value: Any) -> list:
+    """A field path as a list of names and indexes; a bare string is one step, not its characters."""
+    if value is None:
+        return []
+    if isinstance(value, (str, int)):
+        return [value]
+    if isinstance(value, (list, tuple)):
+        return [item if isinstance(item, (str, int)) else str(item) for item in value]
+    return [str(value)]
 
 
 def _text(body: dict, name: str) -> Optional[str]:
@@ -235,7 +244,9 @@ def _text(body: dict, name: str) -> Optional[str]:
 
 def error_from_response(response: httpx.Response, secrets: tuple = ()) -> APIStatusError:
     """Build the exception for an error response."""
-    code = message = request_id = None
+    code: Optional[str] = None
+    message: Optional[str] = None
+    request_id: Optional[str] = None
     field_errors: list = []
     try:
         body = response.json()
@@ -247,7 +258,7 @@ def error_from_response(response: httpx.Response, secrets: tuple = ()) -> APISta
             if isinstance(item, dict):
                 field_errors.append(
                     FieldError(
-                        location=list(item.get("location") or ()),
+                        location=_location(item.get("location")),
                         code=str(item.get("code") or ""),
                         message=_scrub(str(item.get("message") or ""), secrets),
                     )
@@ -259,7 +270,7 @@ def error_from_response(response: httpx.Response, secrets: tuple = ()) -> APISta
     return error_class(response.status_code, code)(
         status=response.status_code,
         code=code,
-        message=_scrub(message, secrets),
+        message=_scrub(message, secrets) if message is not None else None,
         field_errors=tuple(field_errors),
         request_id=request_id,
         method=method,

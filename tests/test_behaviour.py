@@ -6,6 +6,7 @@ import pytest
 
 import allocations_rp_api_sdk as rp
 from allocations_rp_api_sdk import errors, models as m
+from allocations_rp_api_sdk._version import DISTRIBUTION
 from support import BASE, EXAMPLES, KEY, SITE, Harness, envelope, item_of, json_response, reply, site_document
 
 
@@ -171,6 +172,14 @@ class TestPaging:
         with pytest.raises(rp.RPAPIError):
             harness.collect(harness.client.lookups.states.iter())
 
+    @pytest.mark.parametrize("link", ["/../x/states", f"{BASE}/v1/../../x", "/v1/./states"])
+    def test_refuses_links_with_dot_segments(self, harness, router, link):
+        page = envelope([], has_more=True, next_link=link)
+        route = router.get("/v1/states").mock(return_value=json_response(page))
+        with pytest.raises(rp.RPAPIError, match="path segments"):
+            harness.collect(harness.client.lookups.states.iter())
+        assert route.call_count == 1
+
 
 class FakeQueue:
     def __init__(self, ids):
@@ -326,6 +335,31 @@ class TestErrors:
         assert KEY not in str(caught.value) and KEY not in repr(caught.value)
         assert KEY not in repr(harness.client) and KEY not in repr(harness.client.settings)
 
+    def test_key_is_masked_on_every_kept_request(self, make_harness, router):
+        router.get("/v1/resources/1").mock(return_value=reply("get_resource"))
+        router.get("/v1/resources/2").mock(return_value=json_response({"code": "not_found", "message": "x"}, 404))
+        router.get("/v1/resources/3").mock(side_effect=httpx.ConnectError("down"))
+        router.get("/v1/users").mock(return_value=json_response(envelope([])))
+        harness = make_harness(max_retries=0)
+        kept = [harness.call(harness.client.resources.get, 1).response.request]
+        kept.append(harness.call(harness.client.users.list).response.request)
+        with pytest.raises(errors.NotFoundError) as missing:
+            harness.call(harness.client.resources.get, 2)
+        kept.append(missing.value.response.request)
+        with pytest.raises(errors.TransportError) as down:
+            harness.call(harness.client.resources.get, 3)
+        kept.append(down.value.__cause__.request)
+        for request in kept:
+            assert request.headers["XA-API-KEY"] == "***"
+            assert KEY not in repr(request.headers)
+
+    def test_a_string_field_location_is_one_step(self, harness, router):
+        body = {"code": "bad_request", "message": "x", "field_errors": [{"location": "header", "code": "c", "message": "m"}]}
+        router.get("/v1/resources/1").mock(return_value=json_response(body, 400))
+        with pytest.raises(errors.BadRequestError) as caught:
+            harness.call(harness.client.resources.get, 1)
+        assert caught.value.field_errors[0].location == ["header"]
+
     def test_url_credentials_are_stripped(self):
         error = errors.APIStatusError(status=500, method="GET", url="https://user:pw@host.test/v1/x?a=1")
         assert "pw" not in str(error) and "user" not in str(error)
@@ -382,6 +416,20 @@ class TestRetries:
         assert route.calls[0].request.headers["idempotency-key"] == "k"
         assert route.calls[1].request.headers["idempotency-key"] == "k"
 
+    def test_a_request_that_cannot_be_sent_is_not_retried(self, make_harness, router):
+        route = router.get("/v1/resources/1").mock(side_effect=httpx.LocalProtocolError("Illegal header value b'x'"))
+        harness = make_harness()
+        with pytest.raises(errors.TransportError, match="could not be sent") as caught:
+            harness.call(harness.client.resources.get, 1)
+        assert route.call_count == 1 and "Illegal header" not in str(caught.value)
+
+    def test_an_undecodable_body_is_a_transport_error_and_not_retried(self, make_harness, router):
+        route = router.get("/v1/resources/1").mock(side_effect=httpx.DecodingError("bad gzip"))
+        harness = make_harness()
+        with pytest.raises(errors.TransportError):
+            harness.call(harness.client.resources.get, 1)
+        assert route.call_count == 1
+
     def test_connection_errors_retry_gets_only(self, make_harness, router):
         get = router.get("/v1/resources/1").mock(side_effect=httpx.ConnectError("down"))
         patch = router.patch("/v1/users/1").mock(side_effect=httpx.ConnectError("down"))
@@ -408,8 +456,49 @@ class TestRetries:
             harness.call(harness.client.resources.get, 1)
         assert route.call_count == 3
 
+    def test_a_failed_write_without_a_key_says_it_may_have_been_applied(self, make_harness, router):
+        router.patch("/v1/users/1").mock(side_effect=httpx.ConnectError("down"))
+        router.get("/v1/resources/1").mock(side_effect=httpx.ConnectError("down"))
+        harness = make_harness(max_retries=0)
+        with pytest.raises(errors.TransportError) as write:
+            harness.call(harness.client.users.update, 1, rp_state="normal", expected_revision="r")
+        assert "may have been applied" in str(write.value)
+        with pytest.raises(errors.TransportError) as read:
+            harness.call(harness.client.resources.get, 1)
+        assert "retry the request" in str(read.value)
+
     def test_new_idempotency_key_is_unique(self):
         assert rp.new_idempotency_key() != rp.new_idempotency_key()
+
+
+class TestArgumentChecks:
+    @pytest.mark.parametrize("key", ["", "   ", "x" * 201, "caf\u00e9", "a\nb", " lead", "trail "])
+    def test_an_invalid_idempotency_key_is_refused_before_sending(self, harness, router, key):
+        route = router.post("/v1/users/1/map").mock(return_value=reply("create_user_map"))
+        with pytest.raises(ValueError, match="idempotency_key"):
+            harness.call(harness.client.users.maps.create, 1, rp_person_id="a", idempotency_key=key)
+        assert not route.called
+
+    def test_a_non_string_idempotency_key_is_refused(self, harness, router):
+        with pytest.raises(TypeError, match="idempotency_key"):
+            harness.call(harness.client.users.maps.create, 1, rp_person_id="a", idempotency_key=123)
+
+    @pytest.mark.parametrize("key", ["x" * 200, "job 42:step 1"])
+    def test_a_valid_idempotency_key_is_sent(self, harness, router, key):
+        route = router.post("/v1/users/1/map").mock(return_value=reply("create_user_map"))
+        harness.call(harness.client.users.maps.create, 1, rp_person_id="a", idempotency_key=key)
+        assert sent(route).headers["idempotency-key"] == key
+
+    @pytest.mark.parametrize("value", ["", ".", ".."])
+    def test_dot_segments_and_empty_path_arguments_are_refused(self, harness, router, value):
+        with pytest.raises(ValueError, match="person_id"):
+            harness.call(harness.client.users.maps.get, value, 1)
+        assert not router.calls
+
+    def test_other_path_arguments_are_encoded(self, harness, router):
+        route = router.get(url__regex=r"/v1/users/a%2F\.\./map/1$").mock(return_value=reply("get_user_map"))
+        harness.call(harness.client.users.maps.get, "a/..", 1)
+        assert route.called
 
 
 class TestRedirects:
@@ -459,6 +548,35 @@ class TestConfiguration:
         client = rp.Client()
         assert client.settings.base_url == "https://rp.test" and client.settings.site == "s"
 
+    @pytest.mark.parametrize(
+        "url",
+        [
+            "http://rp.example.org",
+            "rp.example.org",
+            "ftp://rp.example.org",
+            "https://",
+            "https://user:pw@rp.example.org",
+            "https://rp.example.org?x=1",
+            "https://rp.example.org#top",
+            "https://rp.example.org:abc",
+        ],
+    )
+    def test_an_unsafe_or_malformed_base_url_fails_at_construction(self, url):
+        with pytest.raises(errors.ConfigurationError, match="base_url"):
+            rp.Client(url, SITE, KEY)
+
+    @pytest.mark.parametrize("url", ["http://localhost:8000", "http://127.0.0.1:8765/v1", "http://[::1]:8000"])
+    def test_plain_http_is_allowed_for_loopback(self, url):
+        assert rp.Client(url, SITE, KEY).settings.base_url.startswith("http://")
+
+    @pytest.mark.parametrize(
+        "site, key", [(SITE, KEY + "\n"), (SITE, " " + KEY), (SITE, "a b"), (SITE + "\n", KEY), (SITE, "k\u00e9y")]
+    )
+    def test_a_site_or_key_with_whitespace_fails_without_echoing_it(self, site, key):
+        with pytest.raises(errors.ConfigurationError) as caught:
+            rp.Client(BASE, site, key)
+        assert KEY not in str(caught.value) and "k\u00e9y" not in str(caught.value)
+
     def test_missing_settings_fail_at_construction(self, monkeypatch):
         for name in ("RP_API_URL", "RP_API_SITE", "RP_API_KEY"):
             monkeypatch.delenv(name, raising=False)
@@ -470,7 +588,7 @@ class TestConfiguration:
         route = router.get("/v1/resources/1").mock(return_value=reply("get_resource"))
         with rp.Client(BASE, SITE, KEY) as client:
             client.resources.get(1)
-        assert sent(route).headers["user-agent"] == f"allocations-rp-api-sdk/{rp.__version__} (api {rp.API_VERSION})"
+        assert sent(route).headers["user-agent"] == f"{DISTRIBUTION}/{rp.__version__} (api {rp.API_VERSION})"
 
     def test_caller_supplied_http_client_is_not_closed(self, router):
         http = httpx.Client()

@@ -41,7 +41,7 @@ RESERVED = {"self", "expected_revision", "idempotency_key", "notification_versio
 GENERATED_GLOBALS = {
     "ops", "m", "date", "datetime", "Any", "Dict", "List", "Literal", "Union", "Iterator", "AsyncIterator",
     "TYPE_CHECKING", "RPModel", "Page", "AsyncPage", "Revision", "DEFAULT_LIMIT", "NOT_GIVEN", "DefaultLimit",
-    "NotGiven", "Client", "AsyncClient",
+    "NotGiven", "Client", "AsyncClient", "cast",
 }
 
 
@@ -422,7 +422,7 @@ def render_resources(ops: List[Op], is_async: bool) -> str:
         "from __future__ import annotations",
         "",
         "from datetime import date, datetime",
-        "from typing import TYPE_CHECKING, Any, " + ("AsyncIterator" if is_async else "Iterator") + ", Dict, List, Literal",
+        "from typing import TYPE_CHECKING, Any, " + ("AsyncIterator" if is_async else "Iterator") + ", Dict, List, Literal, cast",
         "",
         "from .. import _operations as ops",
         "from .. import models as m",
@@ -459,9 +459,10 @@ def render_resources(ops: List[Op], is_async: bool) -> str:
     for (root,) in roots:
         out.append(f"    {root}: {class_name((root,), is_async)}")
     out.append("")
-    out.append(f"    def _build_namespaces(self: {prefix}) -> None:")
+    out.append("    def _build_namespaces(self) -> None:")
+    out.append(f'        client = cast("{prefix}", self)')
     for (root,) in roots:
-        out.append(f"        self.{root} = {class_name((root,), is_async)}(self)")
+        out.append(f"        self.{root} = {class_name((root,), is_async)}(client)")
     out.append("")
     return "\n".join(out)
 
@@ -476,7 +477,7 @@ def render_operations(ops: List[Op]) -> str:
         "from __future__ import annotations",
         "",
         "from . import models as m",
-        "from ._operation import Body, ExpectedRevision, Kind, Operation",
+        "from ._operation import AckOperation, Body, ExpectedRevision, Kind, Operation, QueueOperation",
         "",
         "",
     ]
@@ -487,12 +488,13 @@ def render_operations(ops: List[Op]) -> str:
         revision = f"ExpectedRevision.{op.revision.upper()}" if op.revision else "None"
         history = ", ".join(json.dumps(n) for n in op.history_params)
         extra = ""
+        cls = {"queue": "QueueOperation", "ack": "AckOperation"}.get(entry.role, "Operation")
         if entry.role == "queue":
             extra += f"drain_key=({''.join(json.dumps(k) + ', ' for k in entry.key)}),"
         if entry.role == "ack":
             extra += f"ack_field={json.dumps(entry.key[0])}, ack_item=m.{queues[entry.ns]},"
         out.append(
-            f"{op.id} = Operation("
+            f"{op.id} = {cls}("
             f"id={json.dumps(op.id)}, method={json.dumps(op.method)}, path={json.dumps(op.path)}, "
             f"path_params=({''.join(json.dumps(p.name) + ', ' for p in op.path_params)}), "
             f"body=Body.{body}, revision={revision}, kind=Kind.{op.kind.upper()}, "
@@ -613,6 +615,33 @@ def format_python(code: str) -> str:
     return black.format_str(code, mode=mode)
 
 
+def distribution_name() -> str:
+    """The ``[project] name`` in pyproject.toml (read with a pattern: tomllib is not in Python 3.10)."""
+    text = (ROOT / "pyproject.toml").read_text()
+    project = text.split("[project]", 1)[1].split("\n[", 1)[0]
+    match = re.search(r'^name\s*=\s*"([^"]+)"', project, flags=re.M)
+    if not match:
+        raise SystemExit("pyproject.toml has no [project] name")
+    return match.group(1)
+
+
+def render_version(spec: dict) -> str:
+    return "\n".join(
+        [
+            HEADER,
+            '"""The distribution name and version, read from the installed metadata, and the API version the SDK targets."""',
+            "",
+            "from importlib.metadata import version",
+            "",
+            f"DISTRIBUTION = {json.dumps(distribution_name())}",
+            "__version__ = version(DISTRIBUTION)",
+            "",
+            f"API_VERSION = {json.dumps(spec['info']['version'])}",
+            "",
+        ]
+    )
+
+
 def outputs() -> Dict[str, str]:
     spec, sandbox = load_spec()
     ops = extract(spec, sandbox)
@@ -626,6 +655,7 @@ def outputs() -> Dict[str, str]:
         f"{PKG}/models/_generated.py": models,
         f"{PKG}/models/__init__.py": format_python(render_models_init(models)),
         f"{PKG}/_operations.py": format_python(render_operations(ops)),
+        f"{PKG}/_version.py": format_python(render_version(spec)),
         f"{PKG}/resources/_sync.py": format_python(render_resources(ops, False)),
         f"{PKG}/resources/_async.py": format_python(render_resources(ops, True)),
         "docs/reference.md": render_reference(ops),

@@ -1,4 +1,4 @@
-# allocations-rp-api-sdk documentation
+# access-allocations-rp-api-sdk documentation
 
 - [README](../README.md): install, configure, reads, writes, queues, async
 - [Paging and queues](paging.md): `list`, `iter`, `drain`, page sizes and limits

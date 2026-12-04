@@ -42,7 +42,24 @@ next page by offset would skip records. `drain` therefore:
    past the page.
 
 Each entity is yielded at most once, and an item you cannot process never
-causes a busy loop. Entities are identified by their id (`person_id`,
+causes a busy loop.
+
+`drain` is complete for one run only when it is the only process changing the
+queue and new items are added at the end. The offset counts items it has
+already yielded and you left in place, so two things can make it skip items in
+that run:
+
+- another worker, or someone in the web UI, removes an item `drain` yielded and
+  you left in place; the queue shifts forward and the item after the offset is
+  passed over;
+- a new item sorts ahead of the offset.
+
+Nothing is lost: a skipped item stays in the queue until it is answered, and
+the next `drain` starts from offset 0 and yields it. Run `drain` on a schedule
+(every few minutes, say) and treat each run as one pass, not a guarantee that
+the queue is empty afterwards. To work a queue from several processes, give
+each its own items (for example by resource) or accept that each pass may leave
+some for the next. Entities are identified by their id (`person_id`,
 `project_id`, `allocation_id`, `action_id`, `project_account_id`,
 `project_account_user_id`, `rp_state_exception_id`, `merged_user_id`,
 `suspension_id`); modified-user, modified-project and suspended-user

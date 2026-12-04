@@ -26,5 +26,5 @@ __all__ = [
     "models",
     "new_idempotency_key",
     "revision_of",
-    *errors.__all__,
 ]
+__all__ += errors.__all__

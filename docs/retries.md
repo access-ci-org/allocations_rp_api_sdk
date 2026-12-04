@@ -10,7 +10,10 @@
 
 `max_retries` (default 2) is a `Client`/`AsyncClient` argument. When retries are
 exhausted the last response is raised as its usual error (`RateLimitedError`,
-`ServerError`) or, for connection failures, `TransportError`.
+`ServerError`) or, for connection failures, `TransportError`. A
+`TransportError` message ends with what to do next: "retry the request" for a
+GET or a keyed write, and "the request may have been applied, so check before
+repeating it" for a write without a key.
 
 A `Retry-After` longer than the 30 second backoff cap is not waited for: the
 429 or 503 is raised at once so the caller can decide.
