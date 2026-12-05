@@ -18,6 +18,7 @@ a string) before a request is sent. `new_idempotency_key()` always returns a
 valid key. Leaving `idempotency_key` out, or passing `None`, sends no header.
 
 With a key, the SDK retries the write after a connection error, 429 or 503, with
-the same key and body. Without one a write is never retried, because the
-outcome of a failed attempt is unknown. If you retry yourself after a crash,
+the same key and body. Without one a write is retried only when the service
+refused it untouched (a 429, or a 503 with code `write_busy`); after any other
+failure the outcome is unknown. If you retry yourself after a crash,
 reuse the key you stored.

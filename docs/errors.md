@@ -26,7 +26,7 @@ RPAPIError
     UnprocessableEntityError   422 validation_error
     RevisionRequiredError      428 write_revision_required
     RateLimitedError           429 rate_limited
-    ServerError                5xx internal_error, service_unavailable
+    ServerError                5xx internal_error, service_unavailable, write_busy
 ```
 
 The class is chosen by the stable `code` first, then by status, so a code added

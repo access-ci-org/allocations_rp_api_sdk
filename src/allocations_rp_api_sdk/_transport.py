@@ -210,6 +210,26 @@ def replay_safe(request: httpx.Request) -> bool:
     return request.method == "GET" or "Idempotency-Key" in request.headers
 
 
+def refused_untouched(outcome: Union[httpx.Response, httpx.RequestError]) -> bool:
+    """Whether the service turned the request away before reading or changing anything.
+
+    True for a 429 (too many requests) and for a 503 whose code is
+    ``write_busy`` (the write waited too long for another update). Either may
+    be sent again whatever the method, with or without an idempotency key.
+    """
+    if not isinstance(outcome, httpx.Response):
+        return False
+    if outcome.status_code == 429:
+        return True
+    if outcome.status_code != 503:
+        return False
+    try:
+        body = outcome.json()
+    except (ValueError, httpx.ResponseNotRead):
+        return False
+    return isinstance(body, dict) and body.get("code") == "write_busy"
+
+
 def retry_after_seconds(response: httpx.Response) -> Optional[float]:
     value = response.headers.get("retry-after")
     if not value:
@@ -232,11 +252,12 @@ def next_delay(
 ) -> Optional[float]:
     """Seconds to wait before retrying after ``outcome``, or ``None`` to give up.
 
-    ``attempt`` counts the retries already made. Only replay-safe requests are
-    retried, on a connection failure or a 429/503. A ``Retry-After`` longer than
-    the backoff cap is not waited for: the caller gets the error instead.
+    ``attempt`` counts the retries already made. Replay-safe requests are
+    retried on a connection failure or a 429/503; any request is retried when
+    the service refused it untouched. A ``Retry-After`` longer than the backoff
+    cap is not waited for: the caller gets the error instead.
     """
-    if attempt >= settings.max_retries or not replay_safe(request):
+    if attempt >= settings.max_retries or not (replay_safe(request) or refused_untouched(outcome)):
         return None
     if isinstance(outcome, httpx.Response):
         if outcome.status_code not in RETRY_STATUSES:
