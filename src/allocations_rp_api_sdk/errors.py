@@ -120,7 +120,7 @@ class BadRequestError(APIStatusError):
 
 
 class AuthenticationError(APIStatusError):
-    """401 or 403: invalid_credentials, unauthorized."""
+    """401: invalid_credentials, unauthorized."""
 
 
 class PermissionDeniedError(APIStatusError):

@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Allocations RP API",
-    "description": "API for retrieving allocation, project, publication, and user data for\nResource Providers (RPs).\n\n> **Large results are streamed.** A collection with more than 1000 rows (500\n> when `user_history` or `project_history` is included) is sent as a stream:\n> the 200 status and headers go out before the body is complete. If the\n> server fails part-way, the connection closes and the body is cut off: it is\n> not valid JSON and lacks the trailing `pagination` and `links`. A 200 alone\n> does not mean you have the full result. Parse the entire body, check that\n> `pagination` is present, and retry if either fails. Results of 1000 rows or\n> fewer (500 with history) are never streamed and carry `Content-Length`. To\n> avoid streaming entirely, send `limit` of 1000 or less (500 with history)\n> and follow `links.next`.\n\n### Collections\n\n- Collections return `{data, pagination, links}`; details and successful\n  commands return `{data}`.\n- **Paging.** Without `limit`, a collection returns every matching record after\n  `offset` (`pagination.limit` is null, `has_more` is false). Send `limit`\n  to page. Deployment policy may set a default or\n  maximum per collection; `GET /me` reports it. Follow `links.next` until\n  it's null; links keep your filters, sort and extras, without credentials.\n  An offset past the end returns empty `data` (and the total, if asked).\n- **Totals.** `include_total=true` counts unique matching records; otherwise\n  `total` is null.\n- **Consistency.** Counts, records, extras and notification versions in one\n  request share one read snapshot. Separate requests don't.\n- **Sorting.** Text sorts ignore case, nulls sort last in either direction,\n  and ties use ascending IDs. Defaults: users by last and first name,\n  projects by grant number, resources by name, publications by most recently\n  modified, queues and other records by ID, summaries by identifier. An\n  unsupported sort key returns 422.\n- **Streaming.** Streaming depends on the size of the result, not on whether\n  `limit` was sent. Up to 1000 rows (500 with `user_history` or\n  `project_history`) are buffered and sent with `Content-Length`; a larger\n  result is streamed in batches of that size, and its `pagination` and\n  `links` follow `data`. A streamed collection that fails after its first\n  batch ends as incomplete JSON without `pagination`: parse the whole body\n  and retry if it fails or `pagination` is missing.\n- **Working a queue.** When processing removes items, requery from offset\n  zero. Acknowledge only the exact notification version you read.\n\n### Errors\n\n- Every error returns `{code, message, field_errors, request_id}`. Field\n  errors give `location` (query, path, body or header, then the field\n  path), `code` and `message`.\n- Every response has a server-generated `X-Request-ID`; on errors it matches\n  `request_id`.\n- Branch on `code`, not message text:\n    - 400 `missing_credentials`\n    - 403 `invalid_credentials`, `site_forbidden`\n    - 404 `not_found` (unknown or another site's record)\n    - 409 `duplicate_record`, `integrity_conflict`, `account_declined`,\n      `notification_version_conflict`\n    - 422 `validation_error`\n    - 429 `rate_limited` (nothing was read or changed; wait for `Retry-After`)\n    - 500 `internal_error`\n    - 503 `service_unavailable`, `write_busy` (another update held the write\n      lock too long; the request was not applied and can be sent again)\n- SQL, connection details and rejected values are never returned.\n\n### Revisions and retries\n\n- **Revision.** Every PATCH and DELETE, and a PUT that replaces an existing\n  resource user state, needs `Expected-Revision`: copy `meta.write_revision`\n  from the record's detail GET (or `write_revision` from a task queue item).\n  Missing returns 428 `write_revision_required`; stale returns 409\n  `write_revision_conflict`. It isn't an ETag. Creating a mapping or username\n  with POST needs none.\n- **Retries.** An optional `Idempotency-Key` replays a successful result for\n  24 hours, per site and operation. Reusing a key with a different payload,\n  target, extras or revision returns 409 `idempotency_key_conflict`. A replay\n  doesn't repeat emails or history.\n- **Help before writing.** `GET .../write-actions` on a record lists the\n  actions you can take, their fields, and whether your site may perform\n  them. It's optional and changes nothing.\n- **Notifications.** Acknowledgements send `notification_version`, not\n  `Expected-Revision`.",
+    "description": "API for retrieving allocation, project, publication, and user data for\nResource Providers (RPs).\n\n> **Large results are streamed.** A collection with more than 1000 rows (500\n> when `user_history` or `project_history` is included) is sent as a stream:\n> the 200 status and headers go out before the body is complete. If the\n> server fails part-way, the connection closes and the body is cut off: it is\n> not valid JSON and lacks the trailing `pagination` and `links`. A 200 alone\n> does not mean you have the full result. Parse the entire body, check that\n> `pagination` is present, and retry if either fails. Results of 1000 rows or\n> fewer (500 with history) are never streamed and carry `Content-Length`. To\n> avoid streaming entirely, send `limit` of 1000 or less (500 with history)\n> and follow `links.next`.\n\n### Collections\n\n- Collections return `{data, pagination, links}`; details and successful\n  commands return `{data}`.\n- **Paging.** Without `limit`, a collection returns every matching record after\n  `offset` (`pagination.limit` is null, `has_more` is false). Send `limit`\n  to page. Deployment policy may set a default or\n  maximum per collection; `GET /me` reports it. Follow `links.next` until\n  it's null; links keep your filters, sort and extras, without credentials.\n  An offset past the end returns empty `data` (and the total, if asked).\n- **Totals.** `include_total=true` counts unique matching records; otherwise\n  `total` is null.\n- **Consistency.** Counts, records, extras and notification versions in one\n  request share one read snapshot. Separate requests don't.\n- **Sorting.** Text sorts ignore case, nulls sort last in either direction,\n  and ties use ascending IDs. Defaults: users by last and first name,\n  projects by grant number, resources by name, publications by most recently\n  modified, queues and other records by ID, summaries by identifier. An\n  unsupported sort key returns 422.\n- **Streaming.** Streaming depends on the size of the result, not on whether\n  `limit` was sent. Up to 1000 rows (500 with `user_history` or\n  `project_history`) are buffered and sent with `Content-Length`; a larger\n  result is streamed in batches of that size, and its `pagination` and\n  `links` follow `data`. A streamed collection that fails after its first\n  batch ends as incomplete JSON without `pagination`: parse the whole body\n  and retry if it fails or `pagination` is missing.\n- **Working a queue.** When processing removes items, requery from offset\n  zero. Acknowledge only the exact notification version you read.\n\n### Errors\n\n- Every error returns `{code, message, field_errors, request_id}`. Field\n  errors give `location` (query, path, body or header, then the field\n  path), `code` and `message`.\n- Every response has a server-generated `X-Request-ID`; on errors it matches\n  `request_id`.\n- Branch on `code`, not message text:\n    - 400 `missing_credentials`\n    - 401 `invalid_credentials`\n    - 403 `site_forbidden`\n    - 404 `not_found` (unknown or another site's record)\n    - 409 `duplicate_record`, `integrity_conflict`, `account_declined`,\n      `notification_version_conflict`\n    - 422 `validation_error`\n    - 429 `rate_limited` (nothing was read or changed; wait for `Retry-After`)\n    - 500 `internal_error`\n    - 503 `service_unavailable`, `write_busy` (another update held the write\n      lock too long; the request was not applied and can be sent again)\n- SQL, connection details and rejected values are never returned.\n\n### Revisions and retries\n\n- **Revision.** Every PATCH and DELETE, and a PUT that replaces an existing\n  resource user state, needs `Expected-Revision`: copy `meta.write_revision`\n  from the record's detail GET (or `write_revision` from a task queue item).\n  Missing returns 428 `write_revision_required`; stale returns 409\n  `write_revision_conflict`. It isn't an ETag. Creating a mapping or username\n  with POST needs none.\n- **Retries.** An optional `Idempotency-Key` replays a successful result for\n  24 hours, per site and operation. Reusing a key with a different payload,\n  target, extras or revision returns 409 `idempotency_key_conflict`. A replay\n  doesn't repeat emails or history.\n- **Help before writing.** `GET .../write-actions` on a record lists the\n  actions you can take, their fields, and whether your site may perform\n  them. It's optional and changes nothing.\n- **Notifications.** Acknowledgements send `notification_version`, not\n  `Expected-Revision`.",
     "version": "0.1.0"
   },
   "paths": {
@@ -62,8 +62,26 @@
               }
             }
           },
+          "401": {
+            "description": "Unknown site, or a key that is not one of the site's keys.",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Server-generated request identifier."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "403": {
-            "description": "Invalid credentials or site not permitted to perform this operation.",
+            "description": "Site not permitted to perform this operation.",
             "headers": {
               "X-Request-ID": {
                 "schema": {
@@ -276,8 +294,26 @@
               }
             }
           },
+          "401": {
+            "description": "Unknown site, or a key that is not one of the site's keys.",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Server-generated request identifier."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "403": {
-            "description": "Invalid credentials or site not permitted to perform this operation.",
+            "description": "Site not permitted to perform this operation.",
             "headers": {
               "X-Request-ID": {
                 "schema": {
@@ -740,8 +776,26 @@
               }
             }
           },
+          "401": {
+            "description": "Unknown site, or a key that is not one of the site's keys.",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Server-generated request identifier."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "403": {
-            "description": "Invalid credentials or site not permitted to perform this operation.",
+            "description": "Site not permitted to perform this operation.",
             "headers": {
               "X-Request-ID": {
                 "schema": {
@@ -917,8 +971,26 @@
               }
             }
           },
+          "401": {
+            "description": "Unknown site, or a key that is not one of the site's keys.",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Server-generated request identifier."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "403": {
-            "description": "Invalid credentials or site not permitted to perform this operation.",
+            "description": "Site not permitted to perform this operation.",
             "headers": {
               "X-Request-ID": {
                 "schema": {
@@ -1386,8 +1458,26 @@
               }
             }
           },
+          "401": {
+            "description": "Unknown site, or a key that is not one of the site's keys.",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Server-generated request identifier."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "403": {
-            "description": "Invalid credentials or site not permitted to perform this operation.",
+            "description": "Site not permitted to perform this operation.",
             "headers": {
               "X-Request-ID": {
                 "schema": {
@@ -1573,8 +1663,26 @@
               }
             }
           },
+          "401": {
+            "description": "Unknown site, or a key that is not one of the site's keys.",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Server-generated request identifier."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "403": {
-            "description": "Invalid credentials or site not permitted to perform this operation.",
+            "description": "Site not permitted to perform this operation.",
             "headers": {
               "X-Request-ID": {
                 "schema": {
@@ -1816,8 +1924,26 @@
               }
             }
           },
+          "401": {
+            "description": "Unknown site, or a key that is not one of the site's keys.",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Server-generated request identifier."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "403": {
-            "description": "Invalid credentials or site not permitted to perform this operation.",
+            "description": "Site not permitted to perform this operation.",
             "headers": {
               "X-Request-ID": {
                 "schema": {
@@ -2059,8 +2185,26 @@
               }
             }
           },
+          "401": {
+            "description": "Unknown site, or a key that is not one of the site's keys.",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Server-generated request identifier."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "403": {
-            "description": "Invalid credentials or site not permitted to perform this operation.",
+            "description": "Site not permitted to perform this operation.",
             "headers": {
               "X-Request-ID": {
                 "schema": {
@@ -2302,8 +2446,26 @@
               }
             }
           },
+          "401": {
+            "description": "Unknown site, or a key that is not one of the site's keys.",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Server-generated request identifier."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "403": {
-            "description": "Invalid credentials or site not permitted to perform this operation.",
+            "description": "Site not permitted to perform this operation.",
             "headers": {
               "X-Request-ID": {
                 "schema": {
@@ -2545,8 +2707,26 @@
               }
             }
           },
+          "401": {
+            "description": "Unknown site, or a key that is not one of the site's keys.",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Server-generated request identifier."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "403": {
-            "description": "Invalid credentials or site not permitted to perform this operation.",
+            "description": "Site not permitted to perform this operation.",
             "headers": {
               "X-Request-ID": {
                 "schema": {
@@ -2788,8 +2968,26 @@
               }
             }
           },
+          "401": {
+            "description": "Unknown site, or a key that is not one of the site's keys.",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Server-generated request identifier."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "403": {
-            "description": "Invalid credentials or site not permitted to perform this operation.",
+            "description": "Site not permitted to perform this operation.",
             "headers": {
               "X-Request-ID": {
                 "schema": {
@@ -3031,8 +3229,26 @@
               }
             }
           },
+          "401": {
+            "description": "Unknown site, or a key that is not one of the site's keys.",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Server-generated request identifier."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "403": {
-            "description": "Invalid credentials or site not permitted to perform this operation.",
+            "description": "Site not permitted to perform this operation.",
             "headers": {
               "X-Request-ID": {
                 "schema": {
@@ -3274,8 +3490,26 @@
               }
             }
           },
+          "401": {
+            "description": "Unknown site, or a key that is not one of the site's keys.",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Server-generated request identifier."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "403": {
-            "description": "Invalid credentials or site not permitted to perform this operation.",
+            "description": "Site not permitted to perform this operation.",
             "headers": {
               "X-Request-ID": {
                 "schema": {
@@ -3517,8 +3751,26 @@
               }
             }
           },
+          "401": {
+            "description": "Unknown site, or a key that is not one of the site's keys.",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Server-generated request identifier."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "403": {
-            "description": "Invalid credentials or site not permitted to perform this operation.",
+            "description": "Site not permitted to perform this operation.",
             "headers": {
               "X-Request-ID": {
                 "schema": {
@@ -3858,8 +4110,26 @@
               }
             }
           },
+          "401": {
+            "description": "Unknown site, or a key that is not one of the site's keys.",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Server-generated request identifier."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "403": {
-            "description": "Invalid credentials or site not permitted to perform this operation.",
+            "description": "Site not permitted to perform this operation.",
             "headers": {
               "X-Request-ID": {
                 "schema": {
@@ -4101,8 +4371,26 @@
               }
             }
           },
+          "401": {
+            "description": "Unknown site, or a key that is not one of the site's keys.",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Server-generated request identifier."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "403": {
-            "description": "Invalid credentials or site not permitted to perform this operation.",
+            "description": "Site not permitted to perform this operation.",
             "headers": {
               "X-Request-ID": {
                 "schema": {
@@ -4344,8 +4632,26 @@
               }
             }
           },
+          "401": {
+            "description": "Unknown site, or a key that is not one of the site's keys.",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Server-generated request identifier."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "403": {
-            "description": "Invalid credentials or site not permitted to perform this operation.",
+            "description": "Site not permitted to perform this operation.",
             "headers": {
               "X-Request-ID": {
                 "schema": {
@@ -4587,8 +4893,26 @@
               }
             }
           },
+          "401": {
+            "description": "Unknown site, or a key that is not one of the site's keys.",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Server-generated request identifier."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "403": {
-            "description": "Invalid credentials or site not permitted to perform this operation.",
+            "description": "Site not permitted to perform this operation.",
             "headers": {
               "X-Request-ID": {
                 "schema": {
@@ -4830,8 +5154,26 @@
               }
             }
           },
+          "401": {
+            "description": "Unknown site, or a key that is not one of the site's keys.",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Server-generated request identifier."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "403": {
-            "description": "Invalid credentials or site not permitted to perform this operation.",
+            "description": "Site not permitted to perform this operation.",
             "headers": {
               "X-Request-ID": {
                 "schema": {
@@ -5073,8 +5415,26 @@
               }
             }
           },
+          "401": {
+            "description": "Unknown site, or a key that is not one of the site's keys.",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Server-generated request identifier."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "403": {
-            "description": "Invalid credentials or site not permitted to perform this operation.",
+            "description": "Site not permitted to perform this operation.",
             "headers": {
               "X-Request-ID": {
                 "schema": {
@@ -5316,8 +5676,26 @@
               }
             }
           },
+          "401": {
+            "description": "Unknown site, or a key that is not one of the site's keys.",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Server-generated request identifier."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "403": {
-            "description": "Invalid credentials or site not permitted to perform this operation.",
+            "description": "Site not permitted to perform this operation.",
             "headers": {
               "X-Request-ID": {
                 "schema": {
@@ -5559,8 +5937,26 @@
               }
             }
           },
+          "401": {
+            "description": "Unknown site, or a key that is not one of the site's keys.",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Server-generated request identifier."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "403": {
-            "description": "Invalid credentials or site not permitted to perform this operation.",
+            "description": "Site not permitted to perform this operation.",
             "headers": {
               "X-Request-ID": {
                 "schema": {
@@ -5802,8 +6198,26 @@
               }
             }
           },
+          "401": {
+            "description": "Unknown site, or a key that is not one of the site's keys.",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Server-generated request identifier."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "403": {
-            "description": "Invalid credentials or site not permitted to perform this operation.",
+            "description": "Site not permitted to perform this operation.",
             "headers": {
               "X-Request-ID": {
                 "schema": {
@@ -5969,8 +6383,26 @@
               }
             }
           },
+          "401": {
+            "description": "Unknown site, or a key that is not one of the site's keys.",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Server-generated request identifier."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "403": {
-            "description": "Invalid credentials or site not permitted to perform this operation.",
+            "description": "Site not permitted to perform this operation.",
             "headers": {
               "X-Request-ID": {
                 "schema": {
@@ -6164,8 +6596,26 @@
               }
             }
           },
+          "401": {
+            "description": "Unknown site, or a key that is not one of the site's keys.",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Server-generated request identifier."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "403": {
-            "description": "Invalid credentials or site not permitted to perform this operation.",
+            "description": "Site not permitted to perform this operation.",
             "headers": {
               "X-Request-ID": {
                 "schema": {
@@ -6396,8 +6846,26 @@
               }
             }
           },
+          "401": {
+            "description": "Unknown site, or a key that is not one of the site's keys.",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Server-generated request identifier."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "403": {
-            "description": "Invalid credentials or site not permitted to perform this operation.",
+            "description": "Site not permitted to perform this operation.",
             "headers": {
               "X-Request-ID": {
                 "schema": {
@@ -6629,8 +7097,26 @@
               }
             }
           },
+          "401": {
+            "description": "Unknown site, or a key that is not one of the site's keys.",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Server-generated request identifier."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "403": {
-            "description": "Invalid credentials or site not permitted to perform this operation.",
+            "description": "Site not permitted to perform this operation.",
             "headers": {
               "X-Request-ID": {
                 "schema": {
@@ -6922,8 +7408,26 @@
               }
             }
           },
+          "401": {
+            "description": "Unknown site, or a key that is not one of the site's keys.",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Server-generated request identifier."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "403": {
-            "description": "Invalid credentials or site not permitted to perform this operation.",
+            "description": "Site not permitted to perform this operation.",
             "headers": {
               "X-Request-ID": {
                 "schema": {
@@ -7566,8 +8070,26 @@
               }
             }
           },
+          "401": {
+            "description": "Unknown site, or a key that is not one of the site's keys.",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Server-generated request identifier."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "403": {
-            "description": "Invalid credentials or site not permitted to perform this operation.",
+            "description": "Site not permitted to perform this operation.",
             "headers": {
               "X-Request-ID": {
                 "schema": {
@@ -7994,8 +8516,26 @@
               }
             }
           },
+          "401": {
+            "description": "Unknown site, or a key that is not one of the site's keys.",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Server-generated request identifier."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "403": {
-            "description": "Invalid credentials or site not permitted to perform this operation.",
+            "description": "Site not permitted to perform this operation.",
             "headers": {
               "X-Request-ID": {
                 "schema": {
@@ -8463,8 +9003,26 @@
               }
             }
           },
+          "401": {
+            "description": "Unknown site, or a key that is not one of the site's keys.",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Server-generated request identifier."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "403": {
-            "description": "Invalid credentials or site not permitted to perform this operation.",
+            "description": "Site not permitted to perform this operation.",
             "headers": {
               "X-Request-ID": {
                 "schema": {
@@ -8896,8 +9454,26 @@
               }
             }
           },
+          "401": {
+            "description": "Unknown site, or a key that is not one of the site's keys.",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Server-generated request identifier."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "403": {
-            "description": "Invalid credentials or site not permitted to perform this operation.",
+            "description": "Site not permitted to perform this operation.",
             "headers": {
               "X-Request-ID": {
                 "schema": {
@@ -9348,8 +9924,26 @@
               }
             }
           },
+          "401": {
+            "description": "Unknown site, or a key that is not one of the site's keys.",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Server-generated request identifier."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "403": {
-            "description": "Invalid credentials or site not permitted to perform this operation.",
+            "description": "Site not permitted to perform this operation.",
             "headers": {
               "X-Request-ID": {
                 "schema": {
@@ -9545,8 +10139,26 @@
               }
             }
           },
+          "401": {
+            "description": "Unknown site, or a key that is not one of the site's keys.",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Server-generated request identifier."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "403": {
-            "description": "Invalid credentials or site not permitted to perform this operation.",
+            "description": "Site not permitted to perform this operation.",
             "headers": {
               "X-Request-ID": {
                 "schema": {
@@ -9789,8 +10401,26 @@
               }
             }
           },
+          "401": {
+            "description": "Unknown site, or a key that is not one of the site's keys.",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Server-generated request identifier."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "403": {
-            "description": "Invalid credentials or site not permitted to perform this operation.",
+            "description": "Site not permitted to perform this operation.",
             "headers": {
               "X-Request-ID": {
                 "schema": {
@@ -9992,8 +10622,26 @@
               }
             }
           },
+          "401": {
+            "description": "Unknown site, or a key that is not one of the site's keys.",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Server-generated request identifier."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "403": {
-            "description": "Invalid credentials or site not permitted to perform this operation.",
+            "description": "Site not permitted to perform this operation.",
             "headers": {
               "X-Request-ID": {
                 "schema": {
@@ -10206,8 +10854,26 @@
               }
             }
           },
+          "401": {
+            "description": "Unknown site, or a key that is not one of the site's keys.",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Server-generated request identifier."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "403": {
-            "description": "Invalid credentials or site not permitted to perform this operation.",
+            "description": "Site not permitted to perform this operation.",
             "headers": {
               "X-Request-ID": {
                 "schema": {
@@ -10623,8 +11289,26 @@
               }
             }
           },
+          "401": {
+            "description": "Unknown site, or a key that is not one of the site's keys.",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Server-generated request identifier."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "403": {
-            "description": "Invalid credentials or site not permitted to perform this operation.",
+            "description": "Site not permitted to perform this operation.",
             "headers": {
               "X-Request-ID": {
                 "schema": {
@@ -10898,8 +11582,26 @@
               }
             }
           },
+          "401": {
+            "description": "Unknown site, or a key that is not one of the site's keys.",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Server-generated request identifier."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "403": {
-            "description": "Invalid credentials or site not permitted to perform this operation.",
+            "description": "Site not permitted to perform this operation.",
             "headers": {
               "X-Request-ID": {
                 "schema": {
@@ -11331,8 +12033,26 @@
               }
             }
           },
+          "401": {
+            "description": "Unknown site, or a key that is not one of the site's keys.",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Server-generated request identifier."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "403": {
-            "description": "Invalid credentials or site not permitted to perform this operation.",
+            "description": "Site not permitted to perform this operation.",
             "headers": {
               "X-Request-ID": {
                 "schema": {
@@ -11508,8 +12228,26 @@
               }
             }
           },
+          "401": {
+            "description": "Unknown site, or a key that is not one of the site's keys.",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Server-generated request identifier."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "403": {
-            "description": "Invalid credentials or site not permitted to perform this operation.",
+            "description": "Site not permitted to perform this operation.",
             "headers": {
               "X-Request-ID": {
                 "schema": {
@@ -11675,8 +12413,26 @@
               }
             }
           },
+          "401": {
+            "description": "Unknown site, or a key that is not one of the site's keys.",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Server-generated request identifier."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "403": {
-            "description": "Invalid credentials or site not permitted to perform this operation.",
+            "description": "Site not permitted to perform this operation.",
             "headers": {
               "X-Request-ID": {
                 "schema": {
@@ -11889,8 +12645,26 @@
               }
             }
           },
+          "401": {
+            "description": "Unknown site, or a key that is not one of the site's keys.",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Server-generated request identifier."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "403": {
-            "description": "Invalid credentials or site not permitted to perform this operation.",
+            "description": "Site not permitted to perform this operation.",
             "headers": {
               "X-Request-ID": {
                 "schema": {
@@ -12122,8 +12896,26 @@
               }
             }
           },
+          "401": {
+            "description": "Unknown site, or a key that is not one of the site's keys.",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Server-generated request identifier."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "403": {
-            "description": "Invalid credentials or site not permitted to perform this operation.",
+            "description": "Site not permitted to perform this operation.",
             "headers": {
               "X-Request-ID": {
                 "schema": {
@@ -12465,8 +13257,26 @@
               }
             }
           },
+          "401": {
+            "description": "Unknown site, or a key that is not one of the site's keys.",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Server-generated request identifier."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "403": {
-            "description": "Invalid credentials or site not permitted to perform this operation.",
+            "description": "Site not permitted to perform this operation.",
             "headers": {
               "X-Request-ID": {
                 "schema": {
@@ -12651,8 +13461,26 @@
               }
             }
           },
+          "401": {
+            "description": "Unknown site, or a key that is not one of the site's keys.",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Server-generated request identifier."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "403": {
-            "description": "Invalid credentials or site not permitted to perform this operation.",
+            "description": "Site not permitted to perform this operation.",
             "headers": {
               "X-Request-ID": {
                 "schema": {
@@ -12836,8 +13664,26 @@
               }
             }
           },
+          "401": {
+            "description": "Unknown site, or a key that is not one of the site's keys.",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Server-generated request identifier."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "403": {
-            "description": "Invalid credentials or site not permitted to perform this operation.",
+            "description": "Site not permitted to perform this operation.",
             "headers": {
               "X-Request-ID": {
                 "schema": {
@@ -13033,8 +13879,26 @@
               }
             }
           },
+          "401": {
+            "description": "Unknown site, or a key that is not one of the site's keys.",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Server-generated request identifier."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "403": {
-            "description": "Invalid credentials or site not permitted to perform this operation.",
+            "description": "Site not permitted to perform this operation.",
             "headers": {
               "X-Request-ID": {
                 "schema": {
@@ -13376,8 +14240,26 @@
               }
             }
           },
+          "401": {
+            "description": "Unknown site, or a key that is not one of the site's keys.",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Server-generated request identifier."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "403": {
-            "description": "Invalid credentials or site not permitted to perform this operation.",
+            "description": "Site not permitted to perform this operation.",
             "headers": {
               "X-Request-ID": {
                 "schema": {
@@ -13581,8 +14463,26 @@
               }
             }
           },
+          "401": {
+            "description": "Unknown site, or a key that is not one of the site's keys.",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Server-generated request identifier."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "403": {
-            "description": "Invalid credentials or site not permitted to perform this operation.",
+            "description": "Site not permitted to perform this operation.",
             "headers": {
               "X-Request-ID": {
                 "schema": {
@@ -13817,8 +14717,26 @@
               }
             }
           },
+          "401": {
+            "description": "Unknown site, or a key that is not one of the site's keys.",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Server-generated request identifier."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "403": {
-            "description": "Invalid credentials or site not permitted to perform this operation.",
+            "description": "Site not permitted to perform this operation.",
             "headers": {
               "X-Request-ID": {
                 "schema": {
@@ -14142,8 +15060,26 @@
               }
             }
           },
+          "401": {
+            "description": "Unknown site, or a key that is not one of the site's keys.",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Server-generated request identifier."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "403": {
-            "description": "Invalid credentials or site not permitted to perform this operation.",
+            "description": "Site not permitted to perform this operation.",
             "headers": {
               "X-Request-ID": {
                 "schema": {
@@ -14463,8 +15399,26 @@
               }
             }
           },
+          "401": {
+            "description": "Unknown site, or a key that is not one of the site's keys.",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Server-generated request identifier."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "403": {
-            "description": "Invalid credentials or site not permitted to perform this operation.",
+            "description": "Site not permitted to perform this operation.",
             "headers": {
               "X-Request-ID": {
                 "schema": {
@@ -14867,8 +15821,26 @@
               }
             }
           },
+          "401": {
+            "description": "Unknown site, or a key that is not one of the site's keys.",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Server-generated request identifier."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "403": {
-            "description": "Invalid credentials or site not permitted to perform this operation.",
+            "description": "Site not permitted to perform this operation.",
             "headers": {
               "X-Request-ID": {
                 "schema": {
@@ -15201,8 +16173,26 @@
               }
             }
           },
+          "401": {
+            "description": "Unknown site, or a key that is not one of the site's keys.",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Server-generated request identifier."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "403": {
-            "description": "Invalid credentials or site not permitted to perform this operation.",
+            "description": "Site not permitted to perform this operation.",
             "headers": {
               "X-Request-ID": {
                 "schema": {
@@ -15525,8 +16515,26 @@
               }
             }
           },
+          "401": {
+            "description": "Unknown site, or a key that is not one of the site's keys.",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Server-generated request identifier."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "403": {
-            "description": "Invalid credentials or site not permitted to perform this operation.",
+            "description": "Site not permitted to perform this operation.",
             "headers": {
               "X-Request-ID": {
                 "schema": {
@@ -15870,8 +16878,26 @@
               }
             }
           },
+          "401": {
+            "description": "Unknown site, or a key that is not one of the site's keys.",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Server-generated request identifier."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "403": {
-            "description": "Invalid credentials or site not permitted to perform this operation.",
+            "description": "Site not permitted to perform this operation.",
             "headers": {
               "X-Request-ID": {
                 "schema": {
@@ -16215,8 +17241,26 @@
               }
             }
           },
+          "401": {
+            "description": "Unknown site, or a key that is not one of the site's keys.",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Server-generated request identifier."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "403": {
-            "description": "Invalid credentials or site not permitted to perform this operation.",
+            "description": "Site not permitted to perform this operation.",
             "headers": {
               "X-Request-ID": {
                 "schema": {
@@ -16619,8 +17663,26 @@
               }
             }
           },
+          "401": {
+            "description": "Unknown site, or a key that is not one of the site's keys.",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Server-generated request identifier."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "403": {
-            "description": "Invalid credentials or site not permitted to perform this operation.",
+            "description": "Site not permitted to perform this operation.",
             "headers": {
               "X-Request-ID": {
                 "schema": {
@@ -17024,8 +18086,26 @@
               }
             }
           },
+          "401": {
+            "description": "Unknown site, or a key that is not one of the site's keys.",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Server-generated request identifier."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "403": {
-            "description": "Invalid credentials or site not permitted to perform this operation.",
+            "description": "Site not permitted to perform this operation.",
             "headers": {
               "X-Request-ID": {
                 "schema": {
@@ -17429,8 +18509,26 @@
               }
             }
           },
+          "401": {
+            "description": "Unknown site, or a key that is not one of the site's keys.",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Server-generated request identifier."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "403": {
-            "description": "Invalid credentials or site not permitted to perform this operation.",
+            "description": "Site not permitted to perform this operation.",
             "headers": {
               "X-Request-ID": {
                 "schema": {
@@ -17753,8 +18851,26 @@
               }
             }
           },
+          "401": {
+            "description": "Unknown site, or a key that is not one of the site's keys.",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Server-generated request identifier."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "403": {
-            "description": "Invalid credentials or site not permitted to perform this operation.",
+            "description": "Site not permitted to perform this operation.",
             "headers": {
               "X-Request-ID": {
                 "schema": {
@@ -17980,8 +19096,26 @@
               }
             }
           },
+          "401": {
+            "description": "Unknown site, or a key that is not one of the site's keys.",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Server-generated request identifier."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "403": {
-            "description": "Invalid credentials or site not permitted to perform this operation.",
+            "description": "Site not permitted to perform this operation.",
             "headers": {
               "X-Request-ID": {
                 "schema": {
@@ -18549,8 +19683,26 @@
               }
             }
           },
+          "401": {
+            "description": "Unknown site, or a key that is not one of the site's keys.",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Server-generated request identifier."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "403": {
-            "description": "Invalid credentials or site not permitted to perform this operation.",
+            "description": "Site not permitted to perform this operation.",
             "headers": {
               "X-Request-ID": {
                 "schema": {
@@ -18726,8 +19878,26 @@
               }
             }
           },
+          "401": {
+            "description": "Unknown site, or a key that is not one of the site's keys.",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Server-generated request identifier."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "403": {
-            "description": "Invalid credentials or site not permitted to perform this operation.",
+            "description": "Site not permitted to perform this operation.",
             "headers": {
               "X-Request-ID": {
                 "schema": {
@@ -19388,8 +20558,26 @@
               }
             }
           },
+          "401": {
+            "description": "Unknown site, or a key that is not one of the site's keys.",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Server-generated request identifier."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "403": {
-            "description": "Invalid credentials or site not permitted to perform this operation.",
+            "description": "Site not permitted to perform this operation.",
             "headers": {
               "X-Request-ID": {
                 "schema": {
@@ -19565,8 +20753,26 @@
               }
             }
           },
+          "401": {
+            "description": "Unknown site, or a key that is not one of the site's keys.",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Server-generated request identifier."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "403": {
-            "description": "Invalid credentials or site not permitted to perform this operation.",
+            "description": "Site not permitted to perform this operation.",
             "headers": {
               "X-Request-ID": {
                 "schema": {
@@ -19903,8 +21109,26 @@
               }
             }
           },
+          "401": {
+            "description": "Unknown site, or a key that is not one of the site's keys.",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Server-generated request identifier."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "403": {
-            "description": "Invalid credentials or site not permitted to perform this operation.",
+            "description": "Site not permitted to perform this operation.",
             "headers": {
               "X-Request-ID": {
                 "schema": {
@@ -20070,8 +21294,26 @@
               }
             }
           },
+          "401": {
+            "description": "Unknown site, or a key that is not one of the site's keys.",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Server-generated request identifier."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "403": {
-            "description": "Invalid credentials or site not permitted to perform this operation.",
+            "description": "Site not permitted to perform this operation.",
             "headers": {
               "X-Request-ID": {
                 "schema": {
@@ -20408,8 +21650,26 @@
               }
             }
           },
+          "401": {
+            "description": "Unknown site, or a key that is not one of the site's keys.",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Server-generated request identifier."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "403": {
-            "description": "Invalid credentials or site not permitted to perform this operation.",
+            "description": "Site not permitted to perform this operation.",
             "headers": {
               "X-Request-ID": {
                 "schema": {
@@ -20585,8 +21845,26 @@
               }
             }
           },
+          "401": {
+            "description": "Unknown site, or a key that is not one of the site's keys.",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Server-generated request identifier."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "403": {
-            "description": "Invalid credentials or site not permitted to perform this operation.",
+            "description": "Site not permitted to perform this operation.",
             "headers": {
               "X-Request-ID": {
                 "schema": {
@@ -20779,8 +22057,26 @@
               }
             }
           },
+          "401": {
+            "description": "Unknown site, or a key that is not one of the site's keys.",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Server-generated request identifier."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "403": {
-            "description": "Invalid credentials or site not permitted to perform this operation.",
+            "description": "Site not permitted to perform this operation.",
             "headers": {
               "X-Request-ID": {
                 "schema": {
@@ -21002,8 +22298,26 @@
               }
             }
           },
+          "401": {
+            "description": "Unknown site, or a key that is not one of the site's keys.",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Server-generated request identifier."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "403": {
-            "description": "Invalid credentials or site not permitted to perform this operation.",
+            "description": "Site not permitted to perform this operation.",
             "headers": {
               "X-Request-ID": {
                 "schema": {
@@ -21244,8 +22558,26 @@
               }
             }
           },
+          "401": {
+            "description": "Unknown site, or a key that is not one of the site's keys.",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Server-generated request identifier."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "403": {
-            "description": "Invalid credentials or site not permitted to perform this operation.",
+            "description": "Site not permitted to perform this operation.",
             "headers": {
               "X-Request-ID": {
                 "schema": {
@@ -21516,8 +22848,26 @@
               }
             }
           },
+          "401": {
+            "description": "Unknown site, or a key that is not one of the site's keys.",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Server-generated request identifier."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "403": {
-            "description": "Invalid credentials or site not permitted to perform this operation.",
+            "description": "Site not permitted to perform this operation.",
             "headers": {
               "X-Request-ID": {
                 "schema": {
@@ -22085,8 +23435,26 @@
               }
             }
           },
+          "401": {
+            "description": "Unknown site, or a key that is not one of the site's keys.",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Server-generated request identifier."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "403": {
-            "description": "Invalid credentials or site not permitted to perform this operation.",
+            "description": "Site not permitted to perform this operation.",
             "headers": {
               "X-Request-ID": {
                 "schema": {
@@ -22342,8 +23710,26 @@
               }
             }
           },
+          "401": {
+            "description": "Unknown site, or a key that is not one of the site's keys.",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Server-generated request identifier."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "403": {
-            "description": "Invalid credentials or site not permitted to perform this operation.",
+            "description": "Site not permitted to perform this operation.",
             "headers": {
               "X-Request-ID": {
                 "schema": {
@@ -22646,8 +24032,26 @@
               }
             }
           },
+          "401": {
+            "description": "Unknown site, or a key that is not one of the site's keys.",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Server-generated request identifier."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "403": {
-            "description": "Invalid credentials or site not permitted to perform this operation.",
+            "description": "Site not permitted to perform this operation.",
             "headers": {
               "X-Request-ID": {
                 "schema": {
@@ -22879,8 +24283,26 @@
               }
             }
           },
+          "401": {
+            "description": "Unknown site, or a key that is not one of the site's keys.",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Server-generated request identifier."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "403": {
-            "description": "Invalid credentials or site not permitted to perform this operation.",
+            "description": "Site not permitted to perform this operation.",
             "headers": {
               "X-Request-ID": {
                 "schema": {
@@ -23155,8 +24577,26 @@
               }
             }
           },
+          "401": {
+            "description": "Unknown site, or a key that is not one of the site's keys.",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Server-generated request identifier."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "403": {
-            "description": "Invalid credentials or site not permitted to perform this operation.",
+            "description": "Site not permitted to perform this operation.",
             "headers": {
               "X-Request-ID": {
                 "schema": {
@@ -23322,8 +24762,26 @@
               }
             }
           },
+          "401": {
+            "description": "Unknown site, or a key that is not one of the site's keys.",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Server-generated request identifier."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "403": {
-            "description": "Invalid credentials or site not permitted to perform this operation.",
+            "description": "Site not permitted to perform this operation.",
             "headers": {
               "X-Request-ID": {
                 "schema": {
@@ -23470,8 +24928,26 @@
               }
             }
           },
+          "401": {
+            "description": "Unknown site, or a key that is not one of the site's keys.",
+            "headers": {
+              "X-Request-ID": {
+                "description": "Server-generated request identifier.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "403": {
-            "description": "Invalid credentials or site not permitted to perform this operation.",
+            "description": "Site not permitted to perform this operation.",
             "headers": {
               "X-Request-ID": {
                 "description": "Server-generated request identifier.",
@@ -23645,8 +25121,26 @@
               }
             }
           },
+          "401": {
+            "description": "Unknown site, or a key that is not one of the site's keys.",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Server-generated request identifier."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "403": {
-            "description": "Invalid credentials or site not permitted to perform this operation.",
+            "description": "Site not permitted to perform this operation.",
             "headers": {
               "X-Request-ID": {
                 "schema": {
@@ -23821,8 +25315,26 @@
               }
             }
           },
+          "401": {
+            "description": "Unknown site, or a key that is not one of the site's keys.",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Server-generated request identifier."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "403": {
-            "description": "Invalid credentials or site not permitted to perform this operation.",
+            "description": "Site not permitted to perform this operation.",
             "headers": {
               "X-Request-ID": {
                 "schema": {
@@ -23988,8 +25500,26 @@
               }
             }
           },
+          "401": {
+            "description": "Unknown site, or a key that is not one of the site's keys.",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Server-generated request identifier."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "403": {
-            "description": "Invalid credentials or site not permitted to perform this operation.",
+            "description": "Site not permitted to perform this operation.",
             "headers": {
               "X-Request-ID": {
                 "schema": {
@@ -24155,8 +25685,26 @@
               }
             }
           },
+          "401": {
+            "description": "Unknown site, or a key that is not one of the site's keys.",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Server-generated request identifier."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "403": {
-            "description": "Invalid credentials or site not permitted to perform this operation.",
+            "description": "Site not permitted to perform this operation.",
             "headers": {
               "X-Request-ID": {
                 "schema": {
@@ -24322,8 +25870,26 @@
               }
             }
           },
+          "401": {
+            "description": "Unknown site, or a key that is not one of the site's keys.",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Server-generated request identifier."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "403": {
-            "description": "Invalid credentials or site not permitted to perform this operation.",
+            "description": "Site not permitted to perform this operation.",
             "headers": {
               "X-Request-ID": {
                 "schema": {
@@ -24489,8 +26055,26 @@
               }
             }
           },
+          "401": {
+            "description": "Unknown site, or a key that is not one of the site's keys.",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Server-generated request identifier."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "403": {
-            "description": "Invalid credentials or site not permitted to perform this operation.",
+            "description": "Site not permitted to perform this operation.",
             "headers": {
               "X-Request-ID": {
                 "schema": {
@@ -24656,8 +26240,26 @@
               }
             }
           },
+          "401": {
+            "description": "Unknown site, or a key that is not one of the site's keys.",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Server-generated request identifier."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "403": {
-            "description": "Invalid credentials or site not permitted to perform this operation.",
+            "description": "Site not permitted to perform this operation.",
             "headers": {
               "X-Request-ID": {
                 "schema": {
@@ -24823,8 +26425,26 @@
               }
             }
           },
+          "401": {
+            "description": "Unknown site, or a key that is not one of the site's keys.",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Server-generated request identifier."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "403": {
-            "description": "Invalid credentials or site not permitted to perform this operation.",
+            "description": "Site not permitted to perform this operation.",
             "headers": {
               "X-Request-ID": {
                 "schema": {
@@ -24990,8 +26610,26 @@
               }
             }
           },
+          "401": {
+            "description": "Unknown site, or a key that is not one of the site's keys.",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Server-generated request identifier."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "403": {
-            "description": "Invalid credentials or site not permitted to perform this operation.",
+            "description": "Site not permitted to perform this operation.",
             "headers": {
               "X-Request-ID": {
                 "schema": {
@@ -25217,8 +26855,26 @@
               }
             }
           },
+          "401": {
+            "description": "Unknown site, or a key that is not one of the site's keys.",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Server-generated request identifier."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "403": {
-            "description": "Invalid credentials or site not permitted to perform this operation.",
+            "description": "Site not permitted to perform this operation.",
             "headers": {
               "X-Request-ID": {
                 "schema": {
@@ -25444,8 +27100,26 @@
               }
             }
           },
+          "401": {
+            "description": "Unknown site, or a key that is not one of the site's keys.",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Server-generated request identifier."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "403": {
-            "description": "Invalid credentials or site not permitted to perform this operation.",
+            "description": "Site not permitted to perform this operation.",
             "headers": {
               "X-Request-ID": {
                 "schema": {
@@ -25610,8 +27284,26 @@
               }
             }
           },
+          "401": {
+            "description": "Unknown site, or a key that is not one of the site's keys.",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Server-generated request identifier."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "403": {
-            "description": "Invalid credentials or site not permitted to perform this operation.",
+            "description": "Site not permitted to perform this operation.",
             "headers": {
               "X-Request-ID": {
                 "schema": {
@@ -25863,8 +27555,26 @@
               }
             }
           },
+          "401": {
+            "description": "Unknown site, or a key that is not one of the site's keys.",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Server-generated request identifier."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "403": {
-            "description": "Invalid credentials or site not permitted to perform this operation.",
+            "description": "Site not permitted to perform this operation.",
             "headers": {
               "X-Request-ID": {
                 "schema": {
@@ -26017,8 +27727,26 @@
               }
             }
           },
+          "401": {
+            "description": "Unknown site, or a key that is not one of the site's keys.",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Server-generated request identifier."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "403": {
-            "description": "Invalid credentials or site not permitted to perform this operation.",
+            "description": "Site not permitted to perform this operation.",
             "headers": {
               "X-Request-ID": {
                 "schema": {
@@ -26202,8 +27930,26 @@
               }
             }
           },
+          "401": {
+            "description": "Unknown site, or a key that is not one of the site's keys.",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Server-generated request identifier."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "403": {
-            "description": "Invalid credentials or site not permitted to perform this operation.",
+            "description": "Site not permitted to perform this operation.",
             "headers": {
               "X-Request-ID": {
                 "schema": {
@@ -26367,8 +28113,26 @@
               }
             }
           },
+          "401": {
+            "description": "Unknown site, or a key that is not one of the site's keys.",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Server-generated request identifier."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "403": {
-            "description": "Invalid credentials or site not permitted to perform this operation.",
+            "description": "Site not permitted to perform this operation.",
             "headers": {
               "X-Request-ID": {
                 "schema": {
@@ -26569,8 +28333,26 @@
               }
             }
           },
+          "401": {
+            "description": "Unknown site, or a key that is not one of the site's keys.",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Server-generated request identifier."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "403": {
-            "description": "Invalid credentials or site not permitted to perform this operation.",
+            "description": "Site not permitted to perform this operation.",
             "headers": {
               "X-Request-ID": {
                 "schema": {
@@ -26764,8 +28546,26 @@
               }
             }
           },
+          "401": {
+            "description": "Unknown site, or a key that is not one of the site's keys.",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Server-generated request identifier."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "403": {
-            "description": "Invalid credentials or site not permitted to perform this operation.",
+            "description": "Site not permitted to perform this operation.",
             "headers": {
               "X-Request-ID": {
                 "schema": {

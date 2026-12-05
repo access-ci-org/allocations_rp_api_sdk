@@ -13,7 +13,7 @@ RPAPIError
   ResponseValidationError      a response did not match its model
   APIStatusError               status, code, message, field_errors, request_id, response
     BadRequestError            400 missing_credentials, bad_request
-    AuthenticationError        401 / 403 invalid_credentials, unauthorized
+    AuthenticationError        401 invalid_credentials, unauthorized
     PermissionDeniedError      403 site_forbidden
     NotFoundError              404 not_found (also another site's record)
     MethodNotAllowedError      405
