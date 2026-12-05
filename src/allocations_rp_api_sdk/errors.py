@@ -172,7 +172,7 @@ class RateLimitedError(APIStatusError):
 
 
 class ServerError(APIStatusError):
-    """5xx: internal_error, service_unavailable."""
+    """5xx: internal_error, service_unavailable, write_busy."""
 
 
 CODE_CLASSES = {
@@ -193,6 +193,7 @@ CODE_CLASSES = {
     "rate_limited": RateLimitedError,
     "internal_error": ServerError,
     "service_unavailable": ServerError,
+    "write_busy": ServerError,
 }
 
 STATUS_CLASSES = {

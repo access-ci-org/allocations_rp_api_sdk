@@ -4,7 +4,8 @@
 | --- | --- |
 | GET: connection error, timeout, 503, 429 | yes, exponential backoff with jitter; `Retry-After` is honoured |
 | write with an `idempotency_key`: same failures | yes, same key |
-| write without an `idempotency_key` | never |
+| any request the service refused untouched: 429, or 503 with code `write_busy` | yes, `Retry-After` is honoured |
+| write without an `idempotency_key`: anything else | never |
 | any other 4xx, including 409 and 428 | never |
 | 500 | never |
 
@@ -14,6 +15,13 @@ exhausted the last response is raised as its usual error (`RateLimitedError`,
 `TransportError` message ends with what to do next: "retry the request" for a
 GET or a keyed write, and "the request may have been applied, so check before
 repeating it" for a write without a key.
+
+A 429 means the site has too many requests in progress (or too many wrong
+keys). A 503 with code `write_busy` means the write waited about 15 seconds for
+another update to finish and was not applied; the service asks for a 30 second
+wait, so with the default two retries a write can take around two minutes
+before the error is raised. Neither read nor changed anything, which is why a
+write is retried even without a key.
 
 A `Retry-After` longer than the 30 second backoff cap is not waited for: the
 429 or 503 is raised at once so the caller can decide.

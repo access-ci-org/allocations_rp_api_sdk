@@ -1355,7 +1355,7 @@ class RpStateException(RPModel):
     rp_state_exception_id: int = Field(..., title="Rp State Exception Id")
     kind: str = Field(..., title="Kind")
     """
-    `pi_membership`: you disabled or declined the PI's account. `account_refused`: you have an account `inactive` that ACCESS has active. `account_declined` / `action_declined`: you declined it. `action_on_declined_account`: a new action arrived for an account you declined, and was recorded `declined`. `account_low_balance`: ACCESS inactivated the account to follow you (under 1% of the allocation left) and won't reactivate it until a new award arrives.
+    `pi_membership`: you disabled or declined the PI's account. `account_refused`: you have an account `inactive` that ACCESS has active. `account_declined` / `action_declined`: you declined it. `action_on_declined_account`: a new action arrived for an account you declined, and was recorded `declined`.
     """
     resource_id: int = Field(..., title="Resource Id")
     project_id: int | None = Field(None, title="Project Id")
@@ -1377,10 +1377,6 @@ class RpStateException(RPModel):
     central_state: str | None = Field(None, title="Central State")
     """
     The central state when you reported it.
-    """
-    blocks_reactivation: bool | None = Field(False, title="Blocks Reactivation")
-    """
-    ACCESS won't reactivate the account until a renewal, supplement, transfer or appeal adds to it.
     """
     ticket_status: str | None = Field(None, title="Ticket Status")
     """

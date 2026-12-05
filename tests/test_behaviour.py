@@ -278,6 +278,7 @@ ERROR_STATUS = {
     "integrity_conflict": 409, "write_revision_conflict": 409, "idempotency_key_conflict": 409,
     "notification_version_conflict": 409, "validation_error": 422, "write_revision_required": 428,
     "rate_limited": 429, "internal_error": 500, "service_unavailable": 503,
+    "write_busy": 503,
 }
 
 
@@ -401,6 +402,25 @@ class TestRetries:
 
     def test_writes_without_a_key_are_not_retried(self, make_harness, router):
         route = router.post("/v1/users/1/map").mock(return_value=httpx.Response(503, json={"code": "service_unavailable"}))
+        harness = make_harness()
+        with pytest.raises(errors.ServerError):
+            harness.call(harness.client.users.maps.create, 1, rp_person_id="a")
+        assert route.call_count == 1
+
+    @pytest.mark.parametrize("refusal,slept", [
+        (httpx.Response(429, json={"code": "rate_limited"}, headers={"Retry-After": "1"}), 1.0),
+        (httpx.Response(503, json={"code": "write_busy"}, headers={"Retry-After": "30"}), 30.0),
+    ])
+    def test_a_write_the_service_refused_untouched_is_retried_without_a_key(self, make_harness, router, refusal, slept):
+        route = router.post("/v1/users/1/map").mock(side_effect=[refusal, reply("create_user_map")])
+        harness = make_harness()
+        harness.call(harness.client.users.maps.create, 1, rp_person_id="a")
+        assert route.call_count == 2 and harness.sleeps == [slept]
+        assert "idempotency-key" not in route.calls[1].request.headers
+
+    @pytest.mark.parametrize("body", [b"<html>busy</html>", b'["write_busy"]', b'{"code": 503}'])
+    def test_an_unreadable_503_is_not_taken_for_a_refusal(self, make_harness, router, body):
+        route = router.post("/v1/users/1/map").mock(return_value=httpx.Response(503, content=body))
         harness = make_harness()
         with pytest.raises(errors.ServerError):
             harness.call(harness.client.users.maps.create, 1, rp_person_id="a")
