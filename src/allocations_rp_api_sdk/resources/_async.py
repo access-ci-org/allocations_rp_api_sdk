@@ -2079,7 +2079,7 @@ class AsyncProjectsPublications:
 
     async def list(
         self,
-        rp_project_id: str,
+        project_id: int,
         *,
         limit: int | None | DefaultLimit = DEFAULT_LIMIT,
         offset: int | None = None,
@@ -2088,7 +2088,7 @@ class AsyncProjectsPublications:
         sort_order: Literal["asc", "desc"] | None = None,
         resource_id: int | None = None,
         resource_name: str | None = None,
-        project_id: int | None = None,
+        rp_project_id: str | None = None,
         person_id: int | None = None,
         publication_year: int | None = None,
         year_from: int | None = None,
@@ -2099,13 +2099,12 @@ class AsyncProjectsPublications:
         modified_after: datetime | str | None = None,
         publication_fields: bool | None = None,
     ) -> AsyncPage[m.PublicationResponse]:
-        """Get Project Publications.
+        """List a project's publications.
 
-        Every publication linked to the project you map to `rp_project_id`, most recently
-        modified first."""
+        Every publication linked to one central `project_id`, most recently modified first."""
         return await self._c._call(
             ops.list_project_publications,
-            (rp_project_id,),
+            (project_id,),
             query={
                 "limit": limit,
                 "offset": offset,
@@ -2114,7 +2113,7 @@ class AsyncProjectsPublications:
                 "sort_order": sort_order,
                 "resource_id": resource_id,
                 "resource_name": resource_name,
-                "project_id": project_id,
+                "rp_project_id": rp_project_id,
                 "person_id": person_id,
                 "publication_year": publication_year,
                 "year_from": year_from,
@@ -2129,7 +2128,7 @@ class AsyncProjectsPublications:
 
     def iter(
         self,
-        rp_project_id: str,
+        project_id: int,
         *,
         limit: int | None | DefaultLimit = DEFAULT_LIMIT,
         offset: int | None = None,
@@ -2138,7 +2137,7 @@ class AsyncProjectsPublications:
         sort_order: Literal["asc", "desc"] | None = None,
         resource_id: int | None = None,
         resource_name: str | None = None,
-        project_id: int | None = None,
+        rp_project_id: str | None = None,
         person_id: int | None = None,
         publication_year: int | None = None,
         year_from: int | None = None,
@@ -2149,10 +2148,10 @@ class AsyncProjectsPublications:
         modified_after: datetime | str | None = None,
         publication_fields: bool | None = None,
     ) -> AsyncIterator[m.PublicationResponse]:
-        """Get Project Publications, yielding every record and following the next links."""
+        """List a project's publications, yielding every record and following the next links."""
         return self._c._iter(
             ops.list_project_publications,
-            (rp_project_id,),
+            (project_id,),
             query={
                 "limit": limit,
                 "offset": offset,
@@ -2161,7 +2160,7 @@ class AsyncProjectsPublications:
                 "sort_order": sort_order,
                 "resource_id": resource_id,
                 "resource_name": resource_name,
-                "project_id": project_id,
+                "rp_project_id": rp_project_id,
                 "person_id": person_id,
                 "publication_year": publication_year,
                 "year_from": year_from,
@@ -4007,17 +4006,15 @@ class AsyncActions:
             },
         )
 
-    async def get(
-        self, action_id: int, *, include_inactive_resources: bool | None = None
-    ) -> m.ActionResponse:
+    async def get(self, action_id: int) -> m.ActionResponse:
         """Get an action.
 
-        One action by `action_id`, with its resources limited to yours. An action that
-        touches none of your resources returns 404."""
+        One action by `action_id`, with all of your resources it touches, active and
+        inactive. An action that touches none of your resources returns 404."""
         return await self._c._call(
             ops.get_action,
             (action_id,),
-            query={"include_inactive_resources": include_inactive_resources},
+            query=None,
             body=None,
         )
 

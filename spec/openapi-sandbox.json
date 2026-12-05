@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Allocations RP API",
-    "description": "API for retrieving allocation, project, publication, and user data for\nResource Providers (RPs).\n\n> **Large results are streamed.** A collection with more than 1000 rows (500\n> when `user_history` or `project_history` is included) is sent as a stream:\n> the 200 status and headers go out before the body is complete. If the\n> server fails part-way, the connection closes and the body is cut off: it is\n> not valid JSON and lacks the trailing `pagination` and `links`. A 200 alone\n> does not mean you have the full result. Parse the entire body, check that\n> `pagination` is present, and retry if either fails. Results of 1000 rows or\n> fewer (500 with history) are never streamed and carry `Content-Length`. To\n> avoid streaming entirely, send `limit` of 1000 or less (500 with history)\n> and follow `links.next`.\n\n### Collections\n\n- Collections return `{data, pagination, links}`; details and successful\n  commands return `{data}`.\n- **Paging.** Without `limit`, a collection returns every matching record after\n  `offset` (`pagination.limit` is null, `has_more` is false). Send `limit`\n  to page. Deployment policy may set a default or\n  maximum per collection; `GET /me` reports it. Follow `links.next` until\n  it's null; links keep your filters, sort and extras, without credentials.\n  An offset past the end returns empty `data` (and the total, if asked).\n- **Totals.** `include_total=true` counts unique matching records; otherwise\n  `total` is null.\n- **Consistency.** Counts, records, extras and notification versions in one\n  request share one read snapshot. Separate requests don't.\n- **Sorting.** Text sorts ignore case, nulls sort last in either direction,\n  and ties use ascending IDs. Defaults: users by last and first name,\n  projects by grant number, resources by name, publications by most recently\n  modified, queues and other records by ID, summaries by identifier. An\n  unsupported sort key returns 422.\n- **Streaming.** Streaming depends on the size of the result, not on whether\n  `limit` was sent. Up to 1000 rows (500 with `user_history` or\n  `project_history`) are buffered and sent with `Content-Length`; a larger\n  result is streamed in batches of that size, and its `pagination` and\n  `links` follow `data`. A streamed collection that fails after its first\n  batch ends as incomplete JSON without `pagination`: parse the whole body\n  and retry if it fails or `pagination` is missing.\n- **Working a queue.** When processing removes items, requery from offset\n  zero. Acknowledge only the exact notification version you read.\n\n### Errors\n\n- Every error returns `{code, message, field_errors, request_id}`. Field\n  errors give `location` (query, path, body or header, then the field\n  path), `code` and `message`.\n- Every response has a server-generated `X-Request-ID`; on errors it matches\n  `request_id`.\n- Branch on `code`, not message text:\n    - 400 `missing_credentials`\n    - 401 `invalid_credentials`\n    - 403 `site_forbidden`\n    - 404 `not_found` (unknown or another site's record)\n    - 409 `duplicate_record`, `integrity_conflict`, `account_declined`,\n      `notification_version_conflict`\n    - 422 `validation_error`\n    - 429 `rate_limited` (nothing was read or changed; wait for `Retry-After`)\n    - 500 `internal_error`\n    - 503 `service_unavailable`, `write_busy` (another update held the write\n      lock too long; the request was not applied and can be sent again)\n- SQL, connection details and rejected values are never returned.\n\n### Revisions and retries\n\n- **Revision.** Every PATCH and DELETE, and a PUT that replaces an existing\n  resource user state, needs `Expected-Revision`: copy `meta.write_revision`\n  from the record's detail GET (or `write_revision` from a task queue item).\n  Missing returns 428 `write_revision_required`; stale returns 409\n  `write_revision_conflict`. It isn't an ETag. Creating a mapping or username\n  with POST needs none.\n- **Retries.** An optional `Idempotency-Key` replays a successful result for\n  24 hours, per site and operation. Reusing a key with a different payload,\n  target, extras or revision returns 409 `idempotency_key_conflict`. A replay\n  doesn't repeat emails or history.\n- **Help before writing.** `GET .../write-actions` on a record lists the\n  actions you can take, their fields, and whether your site may perform\n  them. It's optional and changes nothing.\n- **Notifications.** Acknowledgements send `notification_version`, not\n  `Expected-Revision`.",
+    "description": "API for retrieving allocation, project, publication, and user data for\nResource Providers (RPs).\n\n> **Large results are streamed.** A collection with more than 1000 rows (500\n> when `user_history` or `project_history` is included) is sent as a stream:\n> the 200 status and headers go out before the body is complete. If the\n> server fails part-way, the connection closes and the body is cut off: it is\n> not valid JSON and lacks the trailing `pagination` and `links`. A 200 alone\n> does not mean you have the full result. Parse the entire body, check that\n> `pagination` is present, and retry if either fails. Results of 1000 rows or\n> fewer (500 with history) are never streamed and carry `Content-Length`. To\n> avoid streaming entirely, send `limit` of 1000 or less (500 with history)\n> and follow `links.next`.\n\n### Collections\n\n- Collections return `{data, pagination, links}`; details and successful\n  commands return `{data}`.\n- **Paging.** Without `limit`, a collection returns every matching record after\n  `offset` (`pagination.limit` is null, `has_more` is false). Send `limit`\n  to page. Deployment policy may set a default or\n  maximum per collection; `GET /me` reports it. Follow `links.next` until\n  it's null; links keep your filters, sort and extras, without credentials.\n  An offset past the end returns empty `data` (and the total, if asked).\n- **Totals.** `include_total=true` counts unique matching records; otherwise\n  `total` is null.\n- **Consistency.** Counts, records, extras and notification versions in one\n  request share one read snapshot. Separate requests don't.\n- **Sorting.** Text sorts ignore case, nulls sort last in either direction,\n  and ties use ascending IDs. Defaults: users by last and first name,\n  projects by grant number, resources by name, publications by most recently\n  modified, queues and other records by ID, summaries by identifier. An\n  unsupported sort key returns 422.\n- **Streaming.** Streaming depends on the size of the result, not on whether\n  `limit` was sent. Up to 1000 rows (500 with `user_history` or\n  `project_history`) are buffered and sent with `Content-Length`; a larger\n  result is streamed in batches of that size, and its `pagination` and\n  `links` follow `data`. A streamed collection that fails after its first\n  batch ends as incomplete JSON without `pagination`: parse the whole body\n  and retry if it fails or `pagination` is missing.\n- **Working a queue.** When processing removes items, requery from offset\n  zero. Acknowledge only the exact notification version you read.\n\n### Errors\n\n- Every error returns `{code, message, field_errors, request_id}`. Field\n  errors give `location` (query, path, body or header, then the field\n  path), `code` and `message`.\n- Every response has a server-generated `X-Request-ID`; on errors it matches\n  `request_id`.\n- Branch on `code`, not message text:\n    - 400 `missing_credentials`\n    - 401 `invalid_credentials`\n    - 403 `site_forbidden`\n    - 404 `not_found` (unknown or another site's record)\n    - 409 `duplicate_record`, `integrity_conflict`, `account_declined`,\n      `notification_version_conflict`\n    - 422 `validation_error`\n    - 429 `rate_limited` (nothing was read or changed; wait for `Retry-After`)\n    - 500 `internal_error`\n    - 503 `service_unavailable`, `write_busy` (another update held the write\n      lock too long; the request was not applied and can be sent again),\n      `database_busy` (the database cancelled the work on a deadlock or a\n      lock or statement timeout; retry, with the same `Idempotency-Key` for a write)\n- SQL, connection details and rejected values are never returned.\n\n### Revisions and retries\n\n- **Revision.** Every PATCH and DELETE, and a PUT that replaces an existing\n  resource user state, needs `Expected-Revision`: copy `meta.write_revision`\n  from the record's detail GET (or `write_revision` from a task queue item).\n  Missing returns 428 `write_revision_required`; stale returns 409\n  `write_revision_conflict`. It isn't an ETag. Creating a mapping or username\n  with POST needs none.\n- **Retries.** An optional `Idempotency-Key` replays a successful result for\n  24 hours, per site and operation. Reusing a key with a different payload,\n  target, extras or revision returns 409 `idempotency_key_conflict`. A replay\n  doesn't repeat emails or history.\n- **Help before writing.** `GET .../write-actions` on a record lists the\n  actions you can take, their fields, and whether your site may perform\n  them. It's optional and changes nothing.\n- **Notifications.** Acknowledgements send `notification_version`, not\n  `Expected-Revision`.",
     "version": "0.1.0"
   },
   "paths": {
@@ -171,7 +171,7 @@
             }
           },
           "503": {
-            "description": "Service temporarily unavailable. With code write_busy, another update held the write lock too long and this request was not applied.",
+            "description": "Service temporarily unavailable. With code write_busy, another update held the write lock too long and this request was not applied. With code database_busy, the database was busy; retry.",
             "headers": {
               "X-Request-ID": {
                 "schema": {
@@ -439,7 +439,7 @@
             }
           },
           "503": {
-            "description": "Service temporarily unavailable. With code write_busy, another update held the write lock too long and this request was not applied.",
+            "description": "Service temporarily unavailable. With code write_busy, another update held the write lock too long and this request was not applied. With code database_busy, the database was busy; retry.",
             "headers": {
               "X-Request-ID": {
                 "schema": {
@@ -885,7 +885,7 @@
             }
           },
           "503": {
-            "description": "Service temporarily unavailable. With code write_busy, another update held the write lock too long and this request was not applied.",
+            "description": "Service temporarily unavailable. With code write_busy, another update held the write lock too long and this request was not applied. With code database_busy, the database was busy; retry.",
             "headers": {
               "X-Request-ID": {
                 "schema": {
@@ -911,7 +911,7 @@
           "ACTIONS"
         ],
         "summary": "Get an action",
-        "description": "One action by `action_id`, with its resources limited to yours. An\naction that touches none of your resources returns 404.",
+        "description": "One action by `action_id`, with all of your resources it touches,\nactive and inactive. An action that touches none of your resources\nreturns 404.",
         "operationId": "get_action",
         "security": [
           {
@@ -929,16 +929,6 @@
             "schema": {
               "type": "integer",
               "title": "Action Id"
-            }
-          },
-          {
-            "name": "include_inactive_resources",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "boolean",
-              "default": false,
-              "title": "Include Inactive Resources"
             }
           }
         ],
@@ -1080,7 +1070,7 @@
             }
           },
           "503": {
-            "description": "Service temporarily unavailable. With code write_busy, another update held the write lock too long and this request was not applied.",
+            "description": "Service temporarily unavailable. With code write_busy, another update held the write lock too long and this request was not applied. With code database_busy, the database was busy; retry.",
             "headers": {
               "X-Request-ID": {
                 "schema": {
@@ -1567,7 +1557,7 @@
             }
           },
           "503": {
-            "description": "Service temporarily unavailable. With code write_busy, another update held the write lock too long and this request was not applied.",
+            "description": "Service temporarily unavailable. With code write_busy, another update held the write lock too long and this request was not applied. With code database_busy, the database was busy; retry.",
             "headers": {
               "X-Request-ID": {
                 "schema": {
@@ -1772,7 +1762,7 @@
             }
           },
           "503": {
-            "description": "Service temporarily unavailable. With code write_busy, another update held the write lock too long and this request was not applied.",
+            "description": "Service temporarily unavailable. With code write_busy, another update held the write lock too long and this request was not applied. With code database_busy, the database was busy; retry.",
             "headers": {
               "X-Request-ID": {
                 "schema": {
@@ -2033,7 +2023,7 @@
             }
           },
           "503": {
-            "description": "Service temporarily unavailable. With code write_busy, another update held the write lock too long and this request was not applied.",
+            "description": "Service temporarily unavailable. With code write_busy, another update held the write lock too long and this request was not applied. With code database_busy, the database was busy; retry.",
             "headers": {
               "X-Request-ID": {
                 "schema": {
@@ -2294,7 +2284,7 @@
             }
           },
           "503": {
-            "description": "Service temporarily unavailable. With code write_busy, another update held the write lock too long and this request was not applied.",
+            "description": "Service temporarily unavailable. With code write_busy, another update held the write lock too long and this request was not applied. With code database_busy, the database was busy; retry.",
             "headers": {
               "X-Request-ID": {
                 "schema": {
@@ -2555,7 +2545,7 @@
             }
           },
           "503": {
-            "description": "Service temporarily unavailable. With code write_busy, another update held the write lock too long and this request was not applied.",
+            "description": "Service temporarily unavailable. With code write_busy, another update held the write lock too long and this request was not applied. With code database_busy, the database was busy; retry.",
             "headers": {
               "X-Request-ID": {
                 "schema": {
@@ -2816,7 +2806,7 @@
             }
           },
           "503": {
-            "description": "Service temporarily unavailable. With code write_busy, another update held the write lock too long and this request was not applied.",
+            "description": "Service temporarily unavailable. With code write_busy, another update held the write lock too long and this request was not applied. With code database_busy, the database was busy; retry.",
             "headers": {
               "X-Request-ID": {
                 "schema": {
@@ -3077,7 +3067,7 @@
             }
           },
           "503": {
-            "description": "Service temporarily unavailable. With code write_busy, another update held the write lock too long and this request was not applied.",
+            "description": "Service temporarily unavailable. With code write_busy, another update held the write lock too long and this request was not applied. With code database_busy, the database was busy; retry.",
             "headers": {
               "X-Request-ID": {
                 "schema": {
@@ -3338,7 +3328,7 @@
             }
           },
           "503": {
-            "description": "Service temporarily unavailable. With code write_busy, another update held the write lock too long and this request was not applied.",
+            "description": "Service temporarily unavailable. With code write_busy, another update held the write lock too long and this request was not applied. With code database_busy, the database was busy; retry.",
             "headers": {
               "X-Request-ID": {
                 "schema": {
@@ -3599,7 +3589,7 @@
             }
           },
           "503": {
-            "description": "Service temporarily unavailable. With code write_busy, another update held the write lock too long and this request was not applied.",
+            "description": "Service temporarily unavailable. With code write_busy, another update held the write lock too long and this request was not applied. With code database_busy, the database was busy; retry.",
             "headers": {
               "X-Request-ID": {
                 "schema": {
@@ -3860,7 +3850,7 @@
             }
           },
           "503": {
-            "description": "Service temporarily unavailable. With code write_busy, another update held the write lock too long and this request was not applied.",
+            "description": "Service temporarily unavailable. With code write_busy, another update held the write lock too long and this request was not applied. With code database_busy, the database was busy; retry.",
             "headers": {
               "X-Request-ID": {
                 "schema": {
@@ -4219,7 +4209,7 @@
             }
           },
           "503": {
-            "description": "Service temporarily unavailable. With code write_busy, another update held the write lock too long and this request was not applied.",
+            "description": "Service temporarily unavailable. With code write_busy, another update held the write lock too long and this request was not applied. With code database_busy, the database was busy; retry.",
             "headers": {
               "X-Request-ID": {
                 "schema": {
@@ -4480,7 +4470,7 @@
             }
           },
           "503": {
-            "description": "Service temporarily unavailable. With code write_busy, another update held the write lock too long and this request was not applied.",
+            "description": "Service temporarily unavailable. With code write_busy, another update held the write lock too long and this request was not applied. With code database_busy, the database was busy; retry.",
             "headers": {
               "X-Request-ID": {
                 "schema": {
@@ -4741,7 +4731,7 @@
             }
           },
           "503": {
-            "description": "Service temporarily unavailable. With code write_busy, another update held the write lock too long and this request was not applied.",
+            "description": "Service temporarily unavailable. With code write_busy, another update held the write lock too long and this request was not applied. With code database_busy, the database was busy; retry.",
             "headers": {
               "X-Request-ID": {
                 "schema": {
@@ -5002,7 +4992,7 @@
             }
           },
           "503": {
-            "description": "Service temporarily unavailable. With code write_busy, another update held the write lock too long and this request was not applied.",
+            "description": "Service temporarily unavailable. With code write_busy, another update held the write lock too long and this request was not applied. With code database_busy, the database was busy; retry.",
             "headers": {
               "X-Request-ID": {
                 "schema": {
@@ -5263,7 +5253,7 @@
             }
           },
           "503": {
-            "description": "Service temporarily unavailable. With code write_busy, another update held the write lock too long and this request was not applied.",
+            "description": "Service temporarily unavailable. With code write_busy, another update held the write lock too long and this request was not applied. With code database_busy, the database was busy; retry.",
             "headers": {
               "X-Request-ID": {
                 "schema": {
@@ -5524,7 +5514,7 @@
             }
           },
           "503": {
-            "description": "Service temporarily unavailable. With code write_busy, another update held the write lock too long and this request was not applied.",
+            "description": "Service temporarily unavailable. With code write_busy, another update held the write lock too long and this request was not applied. With code database_busy, the database was busy; retry.",
             "headers": {
               "X-Request-ID": {
                 "schema": {
@@ -5785,7 +5775,7 @@
             }
           },
           "503": {
-            "description": "Service temporarily unavailable. With code write_busy, another update held the write lock too long and this request was not applied.",
+            "description": "Service temporarily unavailable. With code write_busy, another update held the write lock too long and this request was not applied. With code database_busy, the database was busy; retry.",
             "headers": {
               "X-Request-ID": {
                 "schema": {
@@ -6046,7 +6036,7 @@
             }
           },
           "503": {
-            "description": "Service temporarily unavailable. With code write_busy, another update held the write lock too long and this request was not applied.",
+            "description": "Service temporarily unavailable. With code write_busy, another update held the write lock too long and this request was not applied. With code database_busy, the database was busy; retry.",
             "headers": {
               "X-Request-ID": {
                 "schema": {
@@ -6307,7 +6297,7 @@
             }
           },
           "503": {
-            "description": "Service temporarily unavailable. With code write_busy, another update held the write lock too long and this request was not applied.",
+            "description": "Service temporarily unavailable. With code write_busy, another update held the write lock too long and this request was not applied. With code database_busy, the database was busy; retry.",
             "headers": {
               "X-Request-ID": {
                 "schema": {
@@ -6492,7 +6482,7 @@
             }
           },
           "503": {
-            "description": "Service temporarily unavailable. With code write_busy, another update held the write lock too long and this request was not applied.",
+            "description": "Service temporarily unavailable. With code write_busy, another update held the write lock too long and this request was not applied. With code database_busy, the database was busy; retry.",
             "headers": {
               "X-Request-ID": {
                 "schema": {
@@ -6723,7 +6713,7 @@
             }
           },
           "503": {
-            "description": "Service temporarily unavailable. With code write_busy, another update held the write lock too long and this request was not applied.",
+            "description": "Service temporarily unavailable. With code write_busy, another update held the write lock too long and this request was not applied. With code database_busy, the database was busy; retry.",
             "headers": {
               "X-Request-ID": {
                 "schema": {
@@ -6991,7 +6981,7 @@
             }
           },
           "503": {
-            "description": "Service temporarily unavailable. With code write_busy, another update held the write lock too long and this request was not applied.",
+            "description": "Service temporarily unavailable. With code write_busy, another update held the write lock too long and this request was not applied. With code database_busy, the database was busy; retry.",
             "headers": {
               "X-Request-ID": {
                 "schema": {
@@ -7242,7 +7232,7 @@
             }
           },
           "503": {
-            "description": "Service temporarily unavailable. With code write_busy, another update held the write lock too long and this request was not applied.",
+            "description": "Service temporarily unavailable. With code write_busy, another update held the write lock too long and this request was not applied. With code database_busy, the database was busy; retry.",
             "headers": {
               "X-Request-ID": {
                 "schema": {
@@ -7517,7 +7507,7 @@
             }
           },
           "503": {
-            "description": "Service temporarily unavailable. With code write_busy, another update held the write lock too long and this request was not applied.",
+            "description": "Service temporarily unavailable. With code write_busy, another update held the write lock too long and this request was not applied. With code database_busy, the database was busy; retry.",
             "headers": {
               "X-Request-ID": {
                 "schema": {
@@ -8179,7 +8169,7 @@
             }
           },
           "503": {
-            "description": "Service temporarily unavailable. With code write_busy, another update held the write lock too long and this request was not applied.",
+            "description": "Service temporarily unavailable. With code write_busy, another update held the write lock too long and this request was not applied. With code database_busy, the database was busy; retry.",
             "headers": {
               "X-Request-ID": {
                 "schema": {
@@ -8625,7 +8615,7 @@
             }
           },
           "503": {
-            "description": "Service temporarily unavailable. With code write_busy, another update held the write lock too long and this request was not applied.",
+            "description": "Service temporarily unavailable. With code write_busy, another update held the write lock too long and this request was not applied. With code database_busy, the database was busy; retry.",
             "headers": {
               "X-Request-ID": {
                 "schema": {
@@ -9112,7 +9102,7 @@
             }
           },
           "503": {
-            "description": "Service temporarily unavailable. With code write_busy, another update held the write lock too long and this request was not applied.",
+            "description": "Service temporarily unavailable. With code write_busy, another update held the write lock too long and this request was not applied. With code database_busy, the database was busy; retry.",
             "headers": {
               "X-Request-ID": {
                 "schema": {
@@ -9132,13 +9122,13 @@
         }
       }
     },
-    "/v1/projects/{rp_project_id}/publications": {
+    "/v1/projects/{project_id}/publications": {
       "get": {
         "tags": [
           "PROJECTS"
         ],
-        "summary": "Get Project Publications",
-        "description": "Every publication linked to the project you map to `rp_project_id`,\nmost recently modified first.\n\nNot limited to work crediting your resources: each publication carries\nits own `resources` attribution. Same shape and extra\n(`publication_fields`) as `/publications`. 404 if\nyou map no project to that ID.",
+        "summary": "List a project's publications",
+        "description": "Every publication linked to one central `project_id`, most recently\nmodified first.\n\nNot limited to work crediting your resources: each publication carries\nits own `resources` attribution. Same shape and extra\n(`publication_fields`) as `/publications`. 404 unless you hold an\naccount or a mapping for the project.\n\nTo look a project up by your own ID use `/publications?rp_project_id=`,\nwhich lists only the publications crediting your resources, or find its\n`project_id` with `/projects?rp_project_id=`.",
         "operationId": "list_project_publications",
         "security": [
           {
@@ -9150,19 +9140,19 @@
         ],
         "parameters": [
           {
-            "name": "rp_project_id",
+            "name": "project_id",
             "in": "path",
             "required": true,
             "schema": {
               "anyOf": [
                 {
-                  "type": "string"
+                  "type": "integer"
                 },
                 {
                   "type": "null"
                 }
               ],
-              "title": "Rp Project Id"
+              "title": "Project Id"
             }
           },
           {
@@ -9270,19 +9260,19 @@
             }
           },
           {
-            "name": "project_id",
+            "name": "rp_project_id",
             "in": "query",
             "required": false,
             "schema": {
               "anyOf": [
                 {
-                  "type": "integer"
+                  "type": "string"
                 },
                 {
                   "type": "null"
                 }
               ],
-              "title": "Project Id"
+              "title": "Rp Project Id"
             }
           },
           {
@@ -9563,7 +9553,7 @@
             }
           },
           "503": {
-            "description": "Service temporarily unavailable. With code write_busy, another update held the write lock too long and this request was not applied.",
+            "description": "Service temporarily unavailable. With code write_busy, another update held the write lock too long and this request was not applied. With code database_busy, the database was busy; retry.",
             "headers": {
               "X-Request-ID": {
                 "schema": {
@@ -10033,7 +10023,7 @@
             }
           },
           "503": {
-            "description": "Service temporarily unavailable. With code write_busy, another update held the write lock too long and this request was not applied.",
+            "description": "Service temporarily unavailable. With code write_busy, another update held the write lock too long and this request was not applied. With code database_busy, the database was busy; retry.",
             "headers": {
               "X-Request-ID": {
                 "schema": {
@@ -10248,7 +10238,7 @@
             }
           },
           "503": {
-            "description": "Service temporarily unavailable. With code write_busy, another update held the write lock too long and this request was not applied.",
+            "description": "Service temporarily unavailable. With code write_busy, another update held the write lock too long and this request was not applied. With code database_busy, the database was busy; retry.",
             "headers": {
               "X-Request-ID": {
                 "schema": {
@@ -10546,7 +10536,7 @@
             }
           },
           "503": {
-            "description": "Service temporarily unavailable. With code write_busy, another update held the write lock too long and this request was not applied.",
+            "description": "Service temporarily unavailable. With code write_busy, another update held the write lock too long and this request was not applied. With code database_busy, the database was busy; retry.",
             "headers": {
               "X-Request-ID": {
                 "schema": {
@@ -10731,7 +10721,7 @@
             }
           },
           "503": {
-            "description": "Service temporarily unavailable. With code write_busy, another update held the write lock too long and this request was not applied.",
+            "description": "Service temporarily unavailable. With code write_busy, another update held the write lock too long and this request was not applied. With code database_busy, the database was busy; retry.",
             "headers": {
               "X-Request-ID": {
                 "schema": {
@@ -10999,7 +10989,7 @@
             }
           },
           "503": {
-            "description": "Service temporarily unavailable. With code write_busy, another update held the write lock too long and this request was not applied.",
+            "description": "Service temporarily unavailable. With code write_busy, another update held the write lock too long and this request was not applied. With code database_busy, the database was busy; retry.",
             "headers": {
               "X-Request-ID": {
                 "schema": {
@@ -11398,7 +11388,7 @@
             }
           },
           "503": {
-            "description": "Service temporarily unavailable. With code write_busy, another update held the write lock too long and this request was not applied.",
+            "description": "Service temporarily unavailable. With code write_busy, another update held the write lock too long and this request was not applied. With code database_busy, the database was busy; retry.",
             "headers": {
               "X-Request-ID": {
                 "schema": {
@@ -11691,7 +11681,7 @@
             }
           },
           "503": {
-            "description": "Service temporarily unavailable. With code write_busy, another update held the write lock too long and this request was not applied.",
+            "description": "Service temporarily unavailable. With code write_busy, another update held the write lock too long and this request was not applied. With code database_busy, the database was busy; retry.",
             "headers": {
               "X-Request-ID": {
                 "schema": {
@@ -12142,7 +12132,7 @@
             }
           },
           "503": {
-            "description": "Service temporarily unavailable. With code write_busy, another update held the write lock too long and this request was not applied.",
+            "description": "Service temporarily unavailable. With code write_busy, another update held the write lock too long and this request was not applied. With code database_busy, the database was busy; retry.",
             "headers": {
               "X-Request-ID": {
                 "schema": {
@@ -12337,7 +12327,7 @@
             }
           },
           "503": {
-            "description": "Service temporarily unavailable. With code write_busy, another update held the write lock too long and this request was not applied.",
+            "description": "Service temporarily unavailable. With code write_busy, another update held the write lock too long and this request was not applied. With code database_busy, the database was busy; retry.",
             "headers": {
               "X-Request-ID": {
                 "schema": {
@@ -12522,7 +12512,7 @@
             }
           },
           "503": {
-            "description": "Service temporarily unavailable. With code write_busy, another update held the write lock too long and this request was not applied.",
+            "description": "Service temporarily unavailable. With code write_busy, another update held the write lock too long and this request was not applied. With code database_busy, the database was busy; retry.",
             "headers": {
               "X-Request-ID": {
                 "schema": {
@@ -12790,7 +12780,7 @@
             }
           },
           "503": {
-            "description": "Service temporarily unavailable. With code write_busy, another update held the write lock too long and this request was not applied.",
+            "description": "Service temporarily unavailable. With code write_busy, another update held the write lock too long and this request was not applied. With code database_busy, the database was busy; retry.",
             "headers": {
               "X-Request-ID": {
                 "schema": {
@@ -13041,7 +13031,7 @@
             }
           },
           "503": {
-            "description": "Service temporarily unavailable. With code write_busy, another update held the write lock too long and this request was not applied.",
+            "description": "Service temporarily unavailable. With code write_busy, another update held the write lock too long and this request was not applied. With code database_busy, the database was busy; retry.",
             "headers": {
               "X-Request-ID": {
                 "schema": {
@@ -13366,7 +13356,7 @@
             }
           },
           "503": {
-            "description": "Service temporarily unavailable. With code write_busy, another update held the write lock too long and this request was not applied.",
+            "description": "Service temporarily unavailable. With code write_busy, another update held the write lock too long and this request was not applied. With code database_busy, the database was busy; retry.",
             "headers": {
               "X-Request-ID": {
                 "schema": {
@@ -13588,7 +13578,7 @@
             }
           },
           "503": {
-            "description": "Service temporarily unavailable. With code write_busy, another update held the write lock too long and this request was not applied.",
+            "description": "Service temporarily unavailable. With code write_busy, another update held the write lock too long and this request was not applied. With code database_busy, the database was busy; retry.",
             "headers": {
               "X-Request-ID": {
                 "schema": {
@@ -13773,7 +13763,7 @@
             }
           },
           "503": {
-            "description": "Service temporarily unavailable. With code write_busy, another update held the write lock too long and this request was not applied.",
+            "description": "Service temporarily unavailable. With code write_busy, another update held the write lock too long and this request was not applied. With code database_busy, the database was busy; retry.",
             "headers": {
               "X-Request-ID": {
                 "schema": {
@@ -14024,7 +14014,7 @@
             }
           },
           "503": {
-            "description": "Service temporarily unavailable. With code write_busy, another update held the write lock too long and this request was not applied.",
+            "description": "Service temporarily unavailable. With code write_busy, another update held the write lock too long and this request was not applied. With code database_busy, the database was busy; retry.",
             "headers": {
               "X-Request-ID": {
                 "schema": {
@@ -14349,7 +14339,7 @@
             }
           },
           "503": {
-            "description": "Service temporarily unavailable. With code write_busy, another update held the write lock too long and this request was not applied.",
+            "description": "Service temporarily unavailable. With code write_busy, another update held the write lock too long and this request was not applied. With code database_busy, the database was busy; retry.",
             "headers": {
               "X-Request-ID": {
                 "schema": {
@@ -14373,7 +14363,7 @@
           "USERS"
         ],
         "summary": "Set a user's state on a resource",
-        "description": "Set a person's state on one of your resources, creating or replacing\nit. There is at most one state per person and resource, so repeating\nthe call just updates it.\n\n**Body**\n\n- The person: exactly one of `person_id`, `rp_person_id` (your ID)\n  or `resource_username` (a username the person holds on any of\n  your resources).\n- The resource: exactly one of `resource_id` or `resource_name`.\n- `resource_user_state`: required; one of\n  `GET /resource_user_state_types`.\n- `comment`: optional reason, up to 500 characters, replaced on every\n  call, so leaving it out clears the old one.\n\n`rp_person_id` and `resource_username` are at most 255 characters.\n\nNo username is needed on the target resource, so you can block someone\nwho has never logged in there. Every set, change and clear is kept in\nthe history.\n\n**Errors:** 404 for an unknown person or resource; 409 if a\n`resource_username` matches more than one person; 422 for an unknown\nstate or a missing or duplicated identifier.\n\nCreating a state needs no revision; replacing one needs its\n`Expected-Revision` (see below).\n\n### Revisions and retries\n\n- **Revision.** Every PATCH and DELETE, and a PUT that replaces an existing\n  resource user state, needs `Expected-Revision`: copy `meta.write_revision`\n  from the record's detail GET (or `write_revision` from a task queue item).\n  Missing returns 428 `write_revision_required`; stale returns 409\n  `write_revision_conflict`. It isn't an ETag. Creating a mapping or username\n  with POST needs none.\n- **Retries.** An optional `Idempotency-Key` replays a successful result for\n  24 hours, per site and operation. Reusing a key with a different payload,\n  target, extras or revision returns 409 `idempotency_key_conflict`. A replay\n  doesn't repeat emails or history.\n- **Help before writing.** `GET .../write-actions` on a record lists the\n  actions you can take, their fields, and whether your site may perform\n  them. It's optional and changes nothing.\n- **Notifications.** Acknowledgements send `notification_version`, not\n  `Expected-Revision`.",
+        "description": "Set a person's state on one of your resources, creating or replacing\nit. There is at most one state per person and resource, so repeating\nthe call just updates it.\n\n**Body**\n\n- The person: exactly one of `person_id`, `rp_person_id` (your ID)\n  or `resource_username` (a username the person holds on any of\n  your resources).\n- The resource: exactly one of `resource_id` or `resource_name`.\n- `resource_user_state`: required; one of\n  `GET /resource_user_state_types`.\n- `comment`: optional reason, up to 500 characters, replaced on every\n  call, so leaving it out clears the old one.\n\nSurrounding whitespace is trimmed from `rp_person_id` and\n`resource_username`; after that `rp_person_id` is at most 200\ncharacters, `resource_username` at most 255, and neither may be empty.\n\nNo username is needed on the target resource, so you can block someone\nwho has never logged in there. Every set, change and clear is kept in\nthe history.\n\n**Errors:** 404 for an unknown person or resource; 409 if a\n`resource_username` matches more than one person; 422 for an unknown\nstate or a missing or duplicated identifier.\n\nCreating a state needs no revision; replacing one needs its\n`Expected-Revision` (see below).\n\n### Revisions and retries\n\n- **Revision.** Every PATCH and DELETE, and a PUT that replaces an existing\n  resource user state, needs `Expected-Revision`: copy `meta.write_revision`\n  from the record's detail GET (or `write_revision` from a task queue item).\n  Missing returns 428 `write_revision_required`; stale returns 409\n  `write_revision_conflict`. It isn't an ETag. Creating a mapping or username\n  with POST needs none.\n- **Retries.** An optional `Idempotency-Key` replays a successful result for\n  24 hours, per site and operation. Reusing a key with a different payload,\n  target, extras or revision returns 409 `idempotency_key_conflict`. A replay\n  doesn't repeat emails or history.\n- **Help before writing.** `GET .../write-actions` on a record lists the\n  actions you can take, their fields, and whether your site may perform\n  them. It's optional and changes nothing.\n- **Notifications.** Acknowledgements send `notification_version`, not\n  `Expected-Revision`.",
         "operationId": "set_resource_user_state",
         "security": [
           {
@@ -14608,7 +14598,7 @@
             }
           },
           "503": {
-            "description": "Service temporarily unavailable. With code write_busy, another update held the write lock too long and this request was not applied.",
+            "description": "Service temporarily unavailable. With code write_busy, another update held the write lock too long and this request was not applied. With code database_busy, the database was busy; retry.",
             "headers": {
               "X-Request-ID": {
                 "schema": {
@@ -14844,7 +14834,7 @@
             }
           },
           "503": {
-            "description": "Service temporarily unavailable. With code write_busy, another update held the write lock too long and this request was not applied.",
+            "description": "Service temporarily unavailable. With code write_busy, another update held the write lock too long and this request was not applied. With code database_busy, the database was busy; retry.",
             "headers": {
               "X-Request-ID": {
                 "schema": {
@@ -15169,7 +15159,7 @@
             }
           },
           "503": {
-            "description": "Service temporarily unavailable. With code write_busy, another update held the write lock too long and this request was not applied.",
+            "description": "Service temporarily unavailable. With code write_busy, another update held the write lock too long and this request was not applied. With code database_busy, the database was busy; retry.",
             "headers": {
               "X-Request-ID": {
                 "schema": {
@@ -15508,7 +15498,7 @@
             }
           },
           "503": {
-            "description": "Service temporarily unavailable. With code write_busy, another update held the write lock too long and this request was not applied.",
+            "description": "Service temporarily unavailable. With code write_busy, another update held the write lock too long and this request was not applied. With code database_busy, the database was busy; retry.",
             "headers": {
               "X-Request-ID": {
                 "schema": {
@@ -15930,7 +15920,7 @@
             }
           },
           "503": {
-            "description": "Service temporarily unavailable. With code write_busy, another update held the write lock too long and this request was not applied.",
+            "description": "Service temporarily unavailable. With code write_busy, another update held the write lock too long and this request was not applied. With code database_busy, the database was busy; retry.",
             "headers": {
               "X-Request-ID": {
                 "schema": {
@@ -16282,7 +16272,7 @@
             }
           },
           "503": {
-            "description": "Service temporarily unavailable. With code write_busy, another update held the write lock too long and this request was not applied.",
+            "description": "Service temporarily unavailable. With code write_busy, another update held the write lock too long and this request was not applied. With code database_busy, the database was busy; retry.",
             "headers": {
               "X-Request-ID": {
                 "schema": {
@@ -16624,7 +16614,7 @@
             }
           },
           "503": {
-            "description": "Service temporarily unavailable. With code write_busy, another update held the write lock too long and this request was not applied.",
+            "description": "Service temporarily unavailable. With code write_busy, another update held the write lock too long and this request was not applied. With code database_busy, the database was busy; retry.",
             "headers": {
               "X-Request-ID": {
                 "schema": {
@@ -16987,7 +16977,7 @@
             }
           },
           "503": {
-            "description": "Service temporarily unavailable. With code write_busy, another update held the write lock too long and this request was not applied.",
+            "description": "Service temporarily unavailable. With code write_busy, another update held the write lock too long and this request was not applied. With code database_busy, the database was busy; retry.",
             "headers": {
               "X-Request-ID": {
                 "schema": {
@@ -17350,7 +17340,7 @@
             }
           },
           "503": {
-            "description": "Service temporarily unavailable. With code write_busy, another update held the write lock too long and this request was not applied.",
+            "description": "Service temporarily unavailable. With code write_busy, another update held the write lock too long and this request was not applied. With code database_busy, the database was busy; retry.",
             "headers": {
               "X-Request-ID": {
                 "schema": {
@@ -17772,7 +17762,7 @@
             }
           },
           "503": {
-            "description": "Service temporarily unavailable. With code write_busy, another update held the write lock too long and this request was not applied.",
+            "description": "Service temporarily unavailable. With code write_busy, another update held the write lock too long and this request was not applied. With code database_busy, the database was busy; retry.",
             "headers": {
               "X-Request-ID": {
                 "schema": {
@@ -18195,7 +18185,7 @@
             }
           },
           "503": {
-            "description": "Service temporarily unavailable. With code write_busy, another update held the write lock too long and this request was not applied.",
+            "description": "Service temporarily unavailable. With code write_busy, another update held the write lock too long and this request was not applied. With code database_busy, the database was busy; retry.",
             "headers": {
               "X-Request-ID": {
                 "schema": {
@@ -18618,7 +18608,7 @@
             }
           },
           "503": {
-            "description": "Service temporarily unavailable. With code write_busy, another update held the write lock too long and this request was not applied.",
+            "description": "Service temporarily unavailable. With code write_busy, another update held the write lock too long and this request was not applied. With code database_busy, the database was busy; retry.",
             "headers": {
               "X-Request-ID": {
                 "schema": {
@@ -18960,7 +18950,7 @@
             }
           },
           "503": {
-            "description": "Service temporarily unavailable. With code write_busy, another update held the write lock too long and this request was not applied.",
+            "description": "Service temporarily unavailable. With code write_busy, another update held the write lock too long and this request was not applied. With code database_busy, the database was busy; retry.",
             "headers": {
               "X-Request-ID": {
                 "schema": {
@@ -19205,7 +19195,7 @@
             }
           },
           "503": {
-            "description": "Service temporarily unavailable. With code write_busy, another update held the write lock too long and this request was not applied.",
+            "description": "Service temporarily unavailable. With code write_busy, another update held the write lock too long and this request was not applied. With code database_busy, the database was busy; retry.",
             "headers": {
               "X-Request-ID": {
                 "schema": {
@@ -19792,7 +19782,7 @@
             }
           },
           "503": {
-            "description": "Service temporarily unavailable. With code write_busy, another update held the write lock too long and this request was not applied.",
+            "description": "Service temporarily unavailable. With code write_busy, another update held the write lock too long and this request was not applied. With code database_busy, the database was busy; retry.",
             "headers": {
               "X-Request-ID": {
                 "schema": {
@@ -20005,7 +19995,7 @@
             }
           },
           "503": {
-            "description": "Service temporarily unavailable. With code write_busy, another update held the write lock too long and this request was not applied.",
+            "description": "Service temporarily unavailable. With code write_busy, another update held the write lock too long and this request was not applied. With code database_busy, the database was busy; retry.",
             "headers": {
               "X-Request-ID": {
                 "schema": {
@@ -20667,7 +20657,7 @@
             }
           },
           "503": {
-            "description": "Service temporarily unavailable. With code write_busy, another update held the write lock too long and this request was not applied.",
+            "description": "Service temporarily unavailable. With code write_busy, another update held the write lock too long and this request was not applied. With code database_busy, the database was busy; retry.",
             "headers": {
               "X-Request-ID": {
                 "schema": {
@@ -20880,7 +20870,7 @@
             }
           },
           "503": {
-            "description": "Service temporarily unavailable. With code write_busy, another update held the write lock too long and this request was not applied.",
+            "description": "Service temporarily unavailable. With code write_busy, another update held the write lock too long and this request was not applied. With code database_busy, the database was busy; retry.",
             "headers": {
               "X-Request-ID": {
                 "schema": {
@@ -21218,7 +21208,7 @@
             }
           },
           "503": {
-            "description": "Service temporarily unavailable. With code write_busy, another update held the write lock too long and this request was not applied.",
+            "description": "Service temporarily unavailable. With code write_busy, another update held the write lock too long and this request was not applied. With code database_busy, the database was busy; retry.",
             "headers": {
               "X-Request-ID": {
                 "schema": {
@@ -21421,7 +21411,7 @@
             }
           },
           "503": {
-            "description": "Service temporarily unavailable. With code write_busy, another update held the write lock too long and this request was not applied.",
+            "description": "Service temporarily unavailable. With code write_busy, another update held the write lock too long and this request was not applied. With code database_busy, the database was busy; retry.",
             "headers": {
               "X-Request-ID": {
                 "schema": {
@@ -21759,7 +21749,7 @@
             }
           },
           "503": {
-            "description": "Service temporarily unavailable. With code write_busy, another update held the write lock too long and this request was not applied.",
+            "description": "Service temporarily unavailable. With code write_busy, another update held the write lock too long and this request was not applied. With code database_busy, the database was busy; retry.",
             "headers": {
               "X-Request-ID": {
                 "schema": {
@@ -21972,7 +21962,7 @@
             }
           },
           "503": {
-            "description": "Service temporarily unavailable. With code write_busy, another update held the write lock too long and this request was not applied.",
+            "description": "Service temporarily unavailable. With code write_busy, another update held the write lock too long and this request was not applied. With code database_busy, the database was busy; retry.",
             "headers": {
               "X-Request-ID": {
                 "schema": {
@@ -22166,7 +22156,7 @@
             }
           },
           "503": {
-            "description": "Service temporarily unavailable. With code write_busy, another update held the write lock too long and this request was not applied.",
+            "description": "Service temporarily unavailable. With code write_busy, another update held the write lock too long and this request was not applied. With code database_busy, the database was busy; retry.",
             "headers": {
               "X-Request-ID": {
                 "schema": {
@@ -22443,7 +22433,7 @@
             }
           },
           "503": {
-            "description": "Service temporarily unavailable. With code write_busy, another update held the write lock too long and this request was not applied.",
+            "description": "Service temporarily unavailable. With code write_busy, another update held the write lock too long and this request was not applied. With code database_busy, the database was busy; retry.",
             "headers": {
               "X-Request-ID": {
                 "schema": {
@@ -22703,7 +22693,7 @@
             }
           },
           "503": {
-            "description": "Service temporarily unavailable. With code write_busy, another update held the write lock too long and this request was not applied.",
+            "description": "Service temporarily unavailable. With code write_busy, another update held the write lock too long and this request was not applied. With code database_busy, the database was busy; retry.",
             "headers": {
               "X-Request-ID": {
                 "schema": {
@@ -22957,7 +22947,7 @@
             }
           },
           "503": {
-            "description": "Service temporarily unavailable. With code write_busy, another update held the write lock too long and this request was not applied.",
+            "description": "Service temporarily unavailable. With code write_busy, another update held the write lock too long and this request was not applied. With code database_busy, the database was busy; retry.",
             "headers": {
               "X-Request-ID": {
                 "schema": {
@@ -23544,7 +23534,7 @@
             }
           },
           "503": {
-            "description": "Service temporarily unavailable. With code write_busy, another update held the write lock too long and this request was not applied.",
+            "description": "Service temporarily unavailable. With code write_busy, another update held the write lock too long and this request was not applied. With code database_busy, the database was busy; retry.",
             "headers": {
               "X-Request-ID": {
                 "schema": {
@@ -23819,7 +23809,7 @@
             }
           },
           "503": {
-            "description": "Service temporarily unavailable. With code write_busy, another update held the write lock too long and this request was not applied.",
+            "description": "Service temporarily unavailable. With code write_busy, another update held the write lock too long and this request was not applied. With code database_busy, the database was busy; retry.",
             "headers": {
               "X-Request-ID": {
                 "schema": {
@@ -24177,7 +24167,7 @@
             }
           },
           "503": {
-            "description": "Service temporarily unavailable. With code write_busy, another update held the write lock too long and this request was not applied.",
+            "description": "Service temporarily unavailable. With code write_busy, another update held the write lock too long and this request was not applied. With code database_busy, the database was busy; retry.",
             "headers": {
               "X-Request-ID": {
                 "schema": {
@@ -24410,7 +24400,7 @@
             }
           },
           "503": {
-            "description": "Service temporarily unavailable. With code write_busy, another update held the write lock too long and this request was not applied.",
+            "description": "Service temporarily unavailable. With code write_busy, another update held the write lock too long and this request was not applied. With code database_busy, the database was busy; retry.",
             "headers": {
               "X-Request-ID": {
                 "schema": {
@@ -24686,7 +24676,7 @@
             }
           },
           "503": {
-            "description": "Service temporarily unavailable. With code write_busy, another update held the write lock too long and this request was not applied.",
+            "description": "Service temporarily unavailable. With code write_busy, another update held the write lock too long and this request was not applied. With code database_busy, the database was busy; retry.",
             "headers": {
               "X-Request-ID": {
                 "schema": {
@@ -24871,7 +24861,7 @@
             }
           },
           "503": {
-            "description": "Service temporarily unavailable. With code write_busy, another update held the write lock too long and this request was not applied.",
+            "description": "Service temporarily unavailable. With code write_busy, another update held the write lock too long and this request was not applied. With code database_busy, the database was busy; retry.",
             "headers": {
               "X-Request-ID": {
                 "schema": {
@@ -25037,7 +25027,7 @@
             }
           },
           "503": {
-            "description": "Service temporarily unavailable. With code write_busy, another update held the write lock too long and this request was not applied.",
+            "description": "Service temporarily unavailable. With code write_busy, another update held the write lock too long and this request was not applied. With code database_busy, the database was busy; retry.",
             "headers": {
               "X-Request-ID": {
                 "description": "Server-generated request identifier.",
@@ -25230,7 +25220,7 @@
             }
           },
           "503": {
-            "description": "Service temporarily unavailable. With code write_busy, another update held the write lock too long and this request was not applied.",
+            "description": "Service temporarily unavailable. With code write_busy, another update held the write lock too long and this request was not applied. With code database_busy, the database was busy; retry.",
             "headers": {
               "X-Request-ID": {
                 "schema": {
@@ -25424,7 +25414,7 @@
             }
           },
           "503": {
-            "description": "Service temporarily unavailable. With code write_busy, another update held the write lock too long and this request was not applied.",
+            "description": "Service temporarily unavailable. With code write_busy, another update held the write lock too long and this request was not applied. With code database_busy, the database was busy; retry.",
             "headers": {
               "X-Request-ID": {
                 "schema": {
@@ -25609,7 +25599,7 @@
             }
           },
           "503": {
-            "description": "Service temporarily unavailable. With code write_busy, another update held the write lock too long and this request was not applied.",
+            "description": "Service temporarily unavailable. With code write_busy, another update held the write lock too long and this request was not applied. With code database_busy, the database was busy; retry.",
             "headers": {
               "X-Request-ID": {
                 "schema": {
@@ -25794,7 +25784,7 @@
             }
           },
           "503": {
-            "description": "Service temporarily unavailable. With code write_busy, another update held the write lock too long and this request was not applied.",
+            "description": "Service temporarily unavailable. With code write_busy, another update held the write lock too long and this request was not applied. With code database_busy, the database was busy; retry.",
             "headers": {
               "X-Request-ID": {
                 "schema": {
@@ -25979,7 +25969,7 @@
             }
           },
           "503": {
-            "description": "Service temporarily unavailable. With code write_busy, another update held the write lock too long and this request was not applied.",
+            "description": "Service temporarily unavailable. With code write_busy, another update held the write lock too long and this request was not applied. With code database_busy, the database was busy; retry.",
             "headers": {
               "X-Request-ID": {
                 "schema": {
@@ -26164,7 +26154,7 @@
             }
           },
           "503": {
-            "description": "Service temporarily unavailable. With code write_busy, another update held the write lock too long and this request was not applied.",
+            "description": "Service temporarily unavailable. With code write_busy, another update held the write lock too long and this request was not applied. With code database_busy, the database was busy; retry.",
             "headers": {
               "X-Request-ID": {
                 "schema": {
@@ -26349,7 +26339,7 @@
             }
           },
           "503": {
-            "description": "Service temporarily unavailable. With code write_busy, another update held the write lock too long and this request was not applied.",
+            "description": "Service temporarily unavailable. With code write_busy, another update held the write lock too long and this request was not applied. With code database_busy, the database was busy; retry.",
             "headers": {
               "X-Request-ID": {
                 "schema": {
@@ -26534,7 +26524,7 @@
             }
           },
           "503": {
-            "description": "Service temporarily unavailable. With code write_busy, another update held the write lock too long and this request was not applied.",
+            "description": "Service temporarily unavailable. With code write_busy, another update held the write lock too long and this request was not applied. With code database_busy, the database was busy; retry.",
             "headers": {
               "X-Request-ID": {
                 "schema": {
@@ -26719,7 +26709,7 @@
             }
           },
           "503": {
-            "description": "Service temporarily unavailable. With code write_busy, another update held the write lock too long and this request was not applied.",
+            "description": "Service temporarily unavailable. With code write_busy, another update held the write lock too long and this request was not applied. With code database_busy, the database was busy; retry.",
             "headers": {
               "X-Request-ID": {
                 "schema": {
@@ -26964,7 +26954,7 @@
             }
           },
           "503": {
-            "description": "Service temporarily unavailable. With code write_busy, another update held the write lock too long and this request was not applied.",
+            "description": "Service temporarily unavailable. With code write_busy, another update held the write lock too long and this request was not applied. With code database_busy, the database was busy; retry.",
             "headers": {
               "X-Request-ID": {
                 "schema": {
@@ -27209,7 +27199,7 @@
             }
           },
           "503": {
-            "description": "Service temporarily unavailable. With code write_busy, another update held the write lock too long and this request was not applied.",
+            "description": "Service temporarily unavailable. With code write_busy, another update held the write lock too long and this request was not applied. With code database_busy, the database was busy; retry.",
             "headers": {
               "X-Request-ID": {
                 "schema": {
@@ -27411,7 +27401,7 @@
             }
           },
           "503": {
-            "description": "Service temporarily unavailable. With code write_busy, another update held the write lock too long and this request was not applied.",
+            "description": "Service temporarily unavailable. With code write_busy, another update held the write lock too long and this request was not applied. With code database_busy, the database was busy; retry.",
             "headers": {
               "X-Request-ID": {
                 "schema": {
@@ -27664,7 +27654,7 @@
             }
           },
           "503": {
-            "description": "Service temporarily unavailable. With code write_busy, another update held the write lock too long and this request was not applied.",
+            "description": "Service temporarily unavailable. With code write_busy, another update held the write lock too long and this request was not applied. With code database_busy, the database was busy; retry.",
             "headers": {
               "X-Request-ID": {
                 "schema": {
@@ -27854,7 +27844,7 @@
             }
           },
           "503": {
-            "description": "Service temporarily unavailable. With code write_busy, another update held the write lock too long and this request was not applied.",
+            "description": "Service temporarily unavailable. With code write_busy, another update held the write lock too long and this request was not applied. With code database_busy, the database was busy; retry.",
             "headers": {
               "X-Request-ID": {
                 "schema": {
@@ -28039,7 +28029,7 @@
             }
           },
           "503": {
-            "description": "Service temporarily unavailable. With code write_busy, another update held the write lock too long and this request was not applied.",
+            "description": "Service temporarily unavailable. With code write_busy, another update held the write lock too long and this request was not applied. With code database_busy, the database was busy; retry.",
             "headers": {
               "X-Request-ID": {
                 "schema": {
@@ -28240,7 +28230,7 @@
             }
           },
           "503": {
-            "description": "Service temporarily unavailable. With code write_busy, another update held the write lock too long and this request was not applied.",
+            "description": "Service temporarily unavailable. With code write_busy, another update held the write lock too long and this request was not applied. With code database_busy, the database was busy; retry.",
             "headers": {
               "X-Request-ID": {
                 "schema": {
@@ -28460,7 +28450,7 @@
             }
           },
           "503": {
-            "description": "Service temporarily unavailable. With code write_busy, another update held the write lock too long and this request was not applied.",
+            "description": "Service temporarily unavailable. With code write_busy, another update held the write lock too long and this request was not applied. With code database_busy, the database was busy; retry.",
             "headers": {
               "X-Request-ID": {
                 "schema": {
@@ -28673,7 +28663,7 @@
             }
           },
           "503": {
-            "description": "Service temporarily unavailable. With code write_busy, another update held the write lock too long and this request was not applied.",
+            "description": "Service temporarily unavailable. With code write_busy, another update held the write lock too long and this request was not applied. With code database_busy, the database was busy; retry.",
             "headers": {
               "X-Request-ID": {
                 "schema": {
@@ -34778,6 +34768,7 @@
             "anyOf": [
               {
                 "type": "string",
+                "maxLength": 200,
                 "minLength": 1
               },
               {
@@ -35365,6 +35356,7 @@
         "properties": {
           "rp_project_id": {
             "type": "string",
+            "maxLength": 200,
             "minLength": 1,
             "title": "Rp Project Id"
           }
@@ -36401,7 +36393,7 @@
             "anyOf": [
               {
                 "type": "string",
-                "maxLength": 255,
+                "maxLength": 200,
                 "minLength": 1
               },
               {
@@ -36532,7 +36524,7 @@
             "anyOf": [
               {
                 "type": "string",
-                "maxLength": 255,
+                "maxLength": 200,
                 "minLength": 1
               },
               {
@@ -38665,6 +38657,7 @@
         "properties": {
           "rp_person_id": {
             "type": "string",
+            "maxLength": 200,
             "minLength": 1,
             "title": "Rp Person Id"
           }

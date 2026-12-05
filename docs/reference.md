@@ -39,7 +39,7 @@ Collections also have `iter`, and work queues also have `drain`.
 | `GET /v1/projects` | `rp.projects.list()` / `iter` |  |
 | `GET /v1/projects/{project_id}/actions` | `rp.projects.actions.list(project_id)` / `iter` |  |
 | `GET /v1/projects/{project_id}/allocations` | `rp.projects.allocations.list(project_id)` / `iter` |  |
-| `GET /v1/projects/{rp_project_id}/publications` | `rp.projects.publications.list(rp_project_id)` / `iter` |  |
+| `GET /v1/projects/{project_id}/publications` | `rp.projects.publications.list(project_id)` / `iter` |  |
 | `GET /v1/project_accounts` | `rp.project_accounts.list()` / `iter` |  |
 | `GET /v1/project_accounts/{project_account_id}` | `rp.project_accounts.get(project_account_id)` |  |
 | `PATCH /v1/project_accounts/{project_account_id}` | `rp.project_accounts.update(project_account_id)` | `expected_revision`, `idempotency_key` optional |

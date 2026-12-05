@@ -278,7 +278,7 @@ ERROR_STATUS = {
     "integrity_conflict": 409, "write_revision_conflict": 409, "idempotency_key_conflict": 409,
     "notification_version_conflict": 409, "validation_error": 422, "write_revision_required": 428,
     "rate_limited": 429, "internal_error": 500, "service_unavailable": 503,
-    "write_busy": 503,
+    "write_busy": 503, "database_busy": 503,
 }
 
 
@@ -400,8 +400,9 @@ class TestRetries:
             harness.call(harness.client.resources.get, 1)
         assert route.call_count == 1
 
-    def test_writes_without_a_key_are_not_retried(self, make_harness, router):
-        route = router.post("/v1/users/1/map").mock(return_value=httpx.Response(503, json={"code": "service_unavailable"}))
+    @pytest.mark.parametrize("code", ["service_unavailable", "database_busy"])
+    def test_writes_without_a_key_are_not_retried(self, make_harness, router, code):
+        route = router.post("/v1/users/1/map").mock(return_value=httpx.Response(503, json={"code": code}))
         harness = make_harness()
         with pytest.raises(errors.ServerError):
             harness.call(harness.client.users.maps.create, 1, rp_person_id="a")
