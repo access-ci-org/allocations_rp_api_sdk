@@ -23,6 +23,12 @@ wait, so with the default two retries a write can take around two minutes
 before the error is raised. Neither read nor changed anything, which is why a
 write is retried even without a key.
 
+A 503 with code `database_busy` means the database stopped the request on a
+deadlock or a lock or statement timeout. The service makes no promise about
+whether a write was applied, so it is retried like `service_unavailable`: a GET
+or a keyed write is retried, and a write without a key is raised as a
+`ServerError`.
+
 A `Retry-After` longer than the 30 second backoff cap is not waited for: the
 429 or 503 is raised at once so the caller can decide.
 
