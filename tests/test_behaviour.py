@@ -273,7 +273,7 @@ class TestAcknowledge:
 
 
 ERROR_STATUS = {
-    "missing_credentials": 400, "bad_request": 400, "invalid_credentials": 403, "unauthorized": 401,
+    "missing_credentials": 400, "bad_request": 400, "invalid_credentials": 401, "unauthorized": 401,
     "site_forbidden": 403, "not_found": 404, "method_not_allowed": 405, "duplicate_record": 409,
     "integrity_conflict": 409, "write_revision_conflict": 409, "idempotency_key_conflict": 409,
     "notification_version_conflict": 409, "validation_error": 422, "write_revision_required": 428,
@@ -328,7 +328,7 @@ class TestErrors:
 
     def test_key_never_appears_in_repr_or_errors(self, make_harness, router):
         router.get("/v1/resources/1").mock(
-            return_value=json_response({"code": "invalid_credentials", "message": f"bad key {KEY}"}, 403)
+            return_value=json_response({"code": "invalid_credentials", "message": f"bad key {KEY}"}, 401)
         )
         harness = make_harness(max_retries=0)
         with pytest.raises(errors.AuthenticationError) as caught:
