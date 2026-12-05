@@ -2012,7 +2012,9 @@ class ProjectsMap:
 
         Record your own `rp_project_id` for a central project, the write side of
         `/tasks/unmapped_projects`. Each site holds at most one mapping per project. Mapping
-        acknowledges the project as it stands, so it raises no `modified_projects` notice."""
+        acknowledges the project as it stands, so it raises no `modified_projects` notice.
+        The project must have a project account on one of your resources; any other project
+        returns 404."""
         return self._c._call(
             ops.create_project_map,
             (project_id,),
@@ -3825,7 +3827,8 @@ class UsersMaps:
         `needs_rp_person_id`. A person may hold several mappings at one site, so this adds
         one; identify it later by `people_map_id`. Your first mapping of a person
         acknowledges their current profile, so it raises no `modified_users` notice; a
-        further mapping leaves a pending one listed."""
+        further mapping leaves a pending one listed. The person must have a project account
+        membership on one of your resources, current or removed; anyone else returns 404."""
         return self._c._call(
             ops.create_user_map,
             (person_id,),
@@ -5089,7 +5092,9 @@ class ResourceUserAccounts:
         """Add a resource user account.
 
         Add a username for a person on one of your resources. A person may have several
-        usernames on a resource; each POST creates a separate record."""
+        usernames on a resource; each POST creates a separate record. The person must have a
+        project account membership on one of your resources, current or removed; anyone else
+        returns 404."""
         return self._c._call(
             ops.create_resource_user_account,
             (),
