@@ -274,7 +274,7 @@ class TestAcknowledge:
 
 ERROR_STATUS = {
     "missing_credentials": 400, "bad_request": 400, "invalid_credentials": 401, "unauthorized": 401,
-    "site_forbidden": 403, "not_found": 404, "method_not_allowed": 405, "duplicate_record": 409,
+    "site_forbidden": 403, "key_read_only": 403, "not_found": 404, "method_not_allowed": 405, "duplicate_record": 409,
     "integrity_conflict": 409, "write_revision_conflict": 409, "idempotency_key_conflict": 409,
     "notification_version_conflict": 409, "validation_error": 422, "write_revision_required": 428,
     "rate_limited": 429, "internal_error": 500, "service_unavailable": 503,
@@ -297,6 +297,16 @@ class TestErrors:
         assert type(error) is errors.CODE_CLASSES[code]
         assert (error.status, error.code, error.request_id) == (status, code, "req-1")
         assert route.called
+
+    def test_a_read_only_keys_write_raises_an_error_older_code_already_catches(self, make_harness, router):
+        route = router.post("/v1/users/7/map").mock(return_value=json_response(
+            {"code": "key_read_only", "message": "This API key is read-only.", "field_errors": [],
+             "request_id": "req-1"}, 403))
+        harness = make_harness(max_retries=3)
+        with pytest.raises(errors.PermissionDeniedError) as caught:
+            harness.call(harness.client.users.maps.create, 7, rp_person_id="rp-7")
+        assert type(caught.value) is errors.ReadOnlyKeyError and caught.value.code == "key_read_only"
+        assert route.call_count == 1  # a refusal is never retried
 
     def test_account_declined_and_unknown_codes_fall_back_to_status(self, make_harness, router):
         harness = make_harness(max_retries=0)

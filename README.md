@@ -38,7 +38,10 @@ connections; a client you passed in is left open for you to close.
 with Client() as rp:
     site = rp.me()          # also reads and remembers the site's page-size limits
     print(site.site_name, site.capabilities)
+    print(site.key_access)  # "full", or "read" for a read-only key
 ```
+
+A read-only key can make every read. Each write raises `ReadOnlyKeyError`.
 
 ## Read
 
