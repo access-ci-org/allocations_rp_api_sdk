@@ -15,6 +15,7 @@ RPAPIError
     BadRequestError            400 missing_credentials, bad_request
     AuthenticationError        401 invalid_credentials, unauthorized
     PermissionDeniedError      403 site_forbidden
+      ReadOnlyKeyError                key_read_only
     NotFoundError              404 not_found (also another site's record)
     MethodNotAllowedError      405
     ConflictError              409
@@ -34,6 +35,12 @@ The class is chosen by the stable `code` first, then by status, so a code added
 later still lands in the right status class (409 `account_declined` is a
 `ConflictError`; an unknown 5xx is a `ServerError`; any other status is a plain
 `APIStatusError`). Branch on `error.code` for the exact reason.
+
+A site can hold a read-only API key. With one, every read works and every write,
+a dry run included, raises `ReadOnlyKeyError` before the API changes anything. It
+is a `PermissionDeniedError`, so code that already catches that keeps working.
+`rp.me().key_access` is `"full"` or `"read"`, so a program can check the key it
+was given before it tries a write.
 
 `error.field_errors` is a tuple of `FieldError(location, code, message)`, the same
 model the API documents; import it from `allocations_rp_api_sdk.errors`.

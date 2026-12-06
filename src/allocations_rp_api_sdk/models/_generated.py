@@ -1415,9 +1415,13 @@ class SiteResponse(RPModel):
     organization_name: str = Field(..., title="Organization Name")
     notification_process: str | None = Field(..., title="Notification Process")
     api_version: str = Field(..., title="Api Version")
+    key_access: Literal["full", "read"] | str = Field(..., title="Key Access")
+    """
+    What the API key that made this request may do. A `read` key can call every GET its site can and nothing that changes data: each write returns 403 `key_read_only`.
+    """
     capabilities: SiteCapabilities
     """
-    Site-level permissions, not staff permissions; the UI backend must enforce their intersection.
+    Site-level permissions, not staff permissions; the UI backend must enforce their intersection. For a `read` key every write capability is false.
     """
     pagination: dict[str, CollectionPolicy] = Field(..., title="Pagination")
     """
@@ -1820,9 +1824,13 @@ class SandboxSiteResponse(RPModel):
     organization_name: str = Field(..., title="Organization Name")
     notification_process: str | None = Field(..., title="Notification Process")
     api_version: str = Field(..., title="Api Version")
+    key_access: Literal["full", "read"] | str = Field(..., title="Key Access")
+    """
+    What the API key that made this request may do. A `read` key can call every GET its site can and nothing that changes data: each write returns 403 `key_read_only`.
+    """
     capabilities: SiteCapabilities
     """
-    Site-level permissions, not staff permissions; the UI backend must enforce their intersection.
+    Site-level permissions, not staff permissions; the UI backend must enforce their intersection. For a `read` key every write capability is false.
     """
     pagination: dict[str, CollectionPolicy] = Field(..., title="Pagination")
     """

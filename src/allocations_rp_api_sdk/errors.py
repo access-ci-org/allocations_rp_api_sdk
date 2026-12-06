@@ -26,6 +26,7 @@ __all__ = [
     "PermissionDeniedError",
     "RPAPIError",
     "RateLimitedError",
+    "ReadOnlyKeyError",
     "ResponseValidationError",
     "RevisionConflictError",
     "RevisionRequiredError",
@@ -127,6 +128,10 @@ class PermissionDeniedError(APIStatusError):
     """403: site_forbidden."""
 
 
+class ReadOnlyKeyError(PermissionDeniedError):
+    """403 key_read_only: a read-only API key sent a request that changes data."""
+
+
 class NotFoundError(APIStatusError):
     """404: not_found (also another site's record)."""
 
@@ -181,6 +186,7 @@ CODE_CLASSES = {
     "invalid_credentials": AuthenticationError,
     "unauthorized": AuthenticationError,
     "site_forbidden": PermissionDeniedError,
+    "key_read_only": ReadOnlyKeyError,
     "not_found": NotFoundError,
     "method_not_allowed": MethodNotAllowedError,
     "duplicate_record": DuplicateRecordError,
