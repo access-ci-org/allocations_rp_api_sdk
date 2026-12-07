@@ -3,7 +3,8 @@
 from __future__ import annotations
 
 from datetime import date, datetime
-from typing import TYPE_CHECKING, Any, AsyncIterator, Dict, List, Literal, cast
+from typing import TYPE_CHECKING, Any, AsyncIterator, Dict, List, Literal
+from typing import cast as _cast
 
 from .. import _operations as ops
 from .. import models as m
@@ -549,6 +550,7 @@ class AsyncLookupsOrganizations:
         sort_by: Literal["id"] | None = None,
         sort_order: Literal["asc", "desc"] | None = None,
         search: str | None = None,
+        id: int | None = None,
         name: str | None = None,
         abbr: str | None = None,
         code: str | None = None,
@@ -571,6 +573,7 @@ class AsyncLookupsOrganizations:
                 "sort_by": sort_by,
                 "sort_order": sort_order,
                 "search": search,
+                "id": id,
                 "name": name,
                 "abbr": abbr,
                 "code": code,
@@ -589,6 +592,7 @@ class AsyncLookupsOrganizations:
         sort_by: Literal["id"] | None = None,
         sort_order: Literal["asc", "desc"] | None = None,
         search: str | None = None,
+        id: int | None = None,
         name: str | None = None,
         abbr: str | None = None,
         code: str | None = None,
@@ -607,6 +611,7 @@ class AsyncLookupsOrganizations:
                 "sort_by": sort_by,
                 "sort_order": sort_order,
                 "search": search,
+                "id": id,
                 "name": name,
                 "abbr": abbr,
                 "code": code,
@@ -2229,6 +2234,107 @@ class AsyncSandboxEvents:
         )
 
 
+class AsyncSandboxPersonas:
+    """The ``sandbox.personas`` namespace."""
+
+    def __init__(self, client: AsyncClient) -> None:
+        self._c = client
+
+    async def list(
+        self,
+        *,
+        limit: int | None | DefaultLimit = DEFAULT_LIMIT,
+        offset: int | None = None,
+        include_total: bool | None = None,
+        sort_by: Literal["id"] | None = None,
+        sort_order: Literal["asc", "desc"] | None = None,
+    ) -> AsyncPage[m.SandboxPersona]:
+        """List sandbox personas.
+
+        Your site's saved personas, by name, then the presets every site has (`us_based`,
+        `foreign_national_abroad`, `dual_citizen`). Name one in a run's `cast`."""
+        return await self._c._call(
+            ops.list_sandbox_personas,
+            (),
+            query={
+                "limit": limit,
+                "offset": offset,
+                "include_total": include_total,
+                "sort_by": sort_by,
+                "sort_order": sort_order,
+            },
+        )
+
+    def iter(
+        self,
+        *,
+        limit: int | None | DefaultLimit = DEFAULT_LIMIT,
+        offset: int | None = None,
+        include_total: bool | None = None,
+        sort_by: Literal["id"] | None = None,
+        sort_order: Literal["asc", "desc"] | None = None,
+    ) -> AsyncIterator[m.SandboxPersona]:
+        """List sandbox personas, yielding every record and following the next links."""
+        return self._c._iter(
+            ops.list_sandbox_personas,
+            (),
+            query={
+                "limit": limit,
+                "offset": offset,
+                "include_total": include_total,
+                "sort_by": sort_by,
+                "sort_order": sort_order,
+            },
+        )
+
+    async def save(
+        self,
+        name: str,
+        *,
+        first_name: str | None | NotGiven = NOT_GIVEN,
+        middle_name: str | None | NotGiven = NOT_GIVEN,
+        last_name: str | None | NotGiven = NOT_GIVEN,
+        country_of_residence: int | str | None | NotGiven = NOT_GIVEN,
+        citizenships: List[int | str] | None | NotGiven = NOT_GIVEN,
+        organization: int | str | None | NotGiven = NOT_GIVEN,
+        academic_status: int | str | None | NotGiven = NOT_GIVEN,
+    ) -> m.SandboxPersona:
+        """Save a sandbox persona.
+
+        Create or replace your site's persona `name`. Only your site sees it. Each country,
+        organization and academic status must be one the lookups list (422
+        `invalid_event_params` naming the field otherwise). A run already started keeps the
+        fields it copied. 409 `preset_persona` for a preset's name; 409 `too_many_personas`
+        when your site has as many as it may (100)."""
+        return await self._c._call(
+            ops.save_sandbox_persona,
+            (name,),
+            query=None,
+            body={
+                "first_name": first_name,
+                "middle_name": middle_name,
+                "last_name": last_name,
+                "country_of_residence": country_of_residence,
+                "citizenships": citizenships,
+                "organization": organization,
+                "academic_status": academic_status,
+            },
+        )
+
+    async def delete(self, name: str) -> m.SandboxPersona:
+        """Delete a sandbox persona.
+
+        Delete your site's persona `name`; returns it. Runs already started keep the fields
+        they copied. 409 `preset_persona` for a preset; 404 when you have no persona of that
+        name."""
+        return await self._c._call(
+            ops.delete_sandbox_persona,
+            (name,),
+            query=None,
+            body=None,
+        )
+
+
 class AsyncSandboxRuns:
     """The ``sandbox.runs`` namespace."""
 
@@ -2243,22 +2349,25 @@ class AsyncSandboxRuns:
         steps: List[Dict[str, Any]] | None | NotGiven = NOT_GIVEN,
         resources: List[str] | None | NotGiven = NOT_GIVEN,
         seed: int | None | NotGiven = NOT_GIVEN,
+        cast: Dict[str, Any] | None | NotGiven = NOT_GIVEN,
     ) -> m.SandboxRun:
         """Start a sandbox run.
 
         Start a catalog scenario (`scenario` and `params`) or a custom one (`steps`), and
         play its first step. The definition is checked first; nothing is written when it
         does not check out (422, with each problem in `field_errors`). `resources` names
-        sandbox resources (default `sandbox-1.<site>`); the same `seed` and steps give the
-        same synthetic data. Limits: 409 `too_many_runs` when your site already has as many
-        live runs as it may (delete some); 422 `scenario_too_large` when a custom scenario
-        has too many steps, events or expectations in a step, or the run would create too
-        many objects; 413 `request_too_large` for an oversized body. The run view: every
-        step (`done`, `current` or `upcoming`) with its events and the objects they created;
-        for the current step, `expect` (what the RP should now see) and `wait_for` (what
-        must hold before the next step) are checked now, each with a `hint`: the RP API call
-        that shows or satisfies it. A current step whose `wait_for` holds is advanced first
-        (`advanced` counts them)."""
+        sandbox resources (default `sandbox-1.<site>`); the same `seed`, steps and `cast`
+        give the same synthetic data. `cast` says who each person the steps create is; a key
+        no step creates, a persona name you have not saved or a value the lookups do not
+        list is 422, located in `field_errors`. Limits: 409 `too_many_runs` when your site
+        already has as many live runs as it may (delete some); 422 `scenario_too_large` when
+        a custom scenario has too many steps, events or expectations in a step, or the run
+        would create too many objects; 413 `request_too_large` for an oversized body. The
+        run view: every step (`done`, `current` or `upcoming`) with its events and the
+        objects they created; for the current step, `expect` (what the RP should now see)
+        and `wait_for` (what must hold before the next step) are checked now, each with a
+        `hint`: the RP API call that shows or satisfies it. A current step whose `wait_for`
+        holds is advanced first (`advanced` counts them)."""
         return await self._c._call(
             ops.create_sandbox_run,
             (),
@@ -2269,6 +2378,7 @@ class AsyncSandboxRuns:
                 "steps": steps,
                 "resources": resources,
                 "seed": seed,
+                "cast": cast,
             },
         )
 
@@ -2419,8 +2529,11 @@ class AsyncSandboxScenarios:
     ) -> AsyncPage[m.SandboxScenario]:
         """List sandbox scenarios.
 
-        The scenario catalog, each with the JSON schema of its `params`. Start one with
-        `POST /sandbox/runs` and `{"scenario": name, "params": {...}}`."""
+        The scenario catalog, each with the JSON schema of its `params` and the aliases of
+        the people and organizations it creates with its default `params` (`person_aliases`,
+        the keys a run's `cast` takes, and `organization_aliases`). `GET
+        /sandbox/scenarios/{name}` gives them for other `params`. Start one with `POST
+        /sandbox/runs` and `{"scenario": name, "params": {...}}`."""
         return await self._c._call(
             ops.list_sandbox_scenarios,
             (),
@@ -2453,6 +2566,21 @@ class AsyncSandboxScenarios:
                 "sort_by": sort_by,
                 "sort_order": sort_order,
             },
+        )
+
+    async def get(self, name: str) -> m.SandboxScenario:
+        """Get a sandbox scenario.
+
+        One scenario, with the people (`person_aliases`) and organizations
+        (`organization_aliases`) it creates with the `params` given as query parameters,
+        such as `?users=4` for `new_project`. A parameter left out takes its default. 422
+        `invalid_scenario`, located at the query parameter, for a value the scenario does
+        not take."""
+        return await self._c._call(
+            ops.get_sandbox_scenario,
+            (name,),
+            query=None,
+            body=None,
         )
 
 
@@ -2488,7 +2616,8 @@ class AsyncTasksAddProjectAccountUsers:
         People who should have an account on a project on one of your resources but you
         haven't provisioned it: central state `active`, not removed, and your state not
         `provisioned`, `declined` or `suspended`. In the `/project_account_users` shape with
-        the person in the `/users` shape (`user`; accepts the `/users` extras)."""
+        the person in the `/users` shape (`user`; accepts the `/users` extras) and the
+        project in the `/projects` shape (`project`)."""
         return await self._c._call(
             ops.list_add_project_account_user_tasks,
             (),
@@ -2629,11 +2758,12 @@ class AsyncTasksDeactivateProjectAccounts:
         include_in_progress: bool | None = None,
         allocations: bool | None = None,
         additional_actions: bool | None = None,
-    ) -> AsyncPage[m.ProjectAccountTask]:
+    ) -> AsyncPage[m.DeactivateProjectAccountTask]:
         """List project accounts to deactivate.
 
         Project accounts no longer active in ACCESS (`central_state` isn't `active`) that
-        you have `active` or `pending`, in the `/project_accounts` shape."""
+        you have `active` or `pending`, in the `/project_accounts` shape with the project in
+        the `/projects` shape (`project`)."""
         return await self._c._call(
             ops.list_deactivate_project_account_tasks,
             (),
@@ -2672,7 +2802,7 @@ class AsyncTasksDeactivateProjectAccounts:
         include_in_progress: bool | None = None,
         allocations: bool | None = None,
         additional_actions: bool | None = None,
-    ) -> AsyncIterator[m.ProjectAccountTask]:
+    ) -> AsyncIterator[m.DeactivateProjectAccountTask]:
         """List project accounts to deactivate, yielding every record and following the next links."""
         return self._c._iter(
             ops.list_deactivate_project_account_tasks,
@@ -2712,7 +2842,7 @@ class AsyncTasksDeactivateProjectAccounts:
         include_in_progress: bool | None = None,
         allocations: bool | None = None,
         additional_actions: bool | None = None,
-    ) -> AsyncIterator[m.ProjectAccountTask]:
+    ) -> AsyncIterator[m.DeactivateProjectAccountTask]:
         """List project accounts to deactivate as a work queue: yield each item at most once, re-reading from the front after each batch."""
         return self._c._drain(
             ops.list_deactivate_project_account_tasks,
@@ -2761,8 +2891,8 @@ class AsyncTasksExceptions:
         """List answers waiting on ACCESS.
 
         Your answers that contradict the central state and are waiting on ACCESS: one entry
-        per account, membership or action resource. Informational; there is nothing to clear
-        here."""
+        per account, membership or action resource, with its resource's `resource_name`.
+        Informational; there is nothing to clear here."""
         return await self._c._call(
             ops.list_exception_tasks,
             (),
@@ -2880,8 +3010,9 @@ class AsyncTasksNewActions:
         """List actions to apply.
 
         `pending` action resources that change an existing allocation (`kind` = `action`:
-        supplements, extensions, transfers, ...), in the `/actions` shape. An action can
-        appear before its `start_date`; apply it from that date."""
+        supplements, extensions, transfers, ...), in the `/actions` shape with the project
+        in the `/projects` shape (`project`). An action can appear before its `start_date`;
+        apply it from that date."""
         return await self._c._call(
             ops.list_new_action_tasks,
             (),
@@ -3001,7 +3132,8 @@ class AsyncTasksNewAllocations:
 
         New awards to provision (a new project on a resource, or a renewal): allocations
         whose allocating action is still `pending`. In the `/allocations` shape, which
-        carries the amounts and dates. Accepts `additional_actions=true`."""
+        carries the amounts and dates, with the project in the `/projects` shape
+        (`project`). Accepts `additional_actions=true`."""
         return await self._c._call(
             ops.list_new_allocation_tasks,
             (),
@@ -3126,7 +3258,8 @@ class AsyncTasksReactivateProjectAccounts:
         """List project accounts to reactivate.
 
         Project accounts active in ACCESS (`central_state` = `active`) that you have
-        `inactive` or `pending`, in the `/project_accounts` shape."""
+        `inactive` or `pending`, in the `/project_accounts` shape with the project in the
+        `/projects` shape (`project`)."""
         return await self._c._call(
             ops.list_reactivate_project_account_tasks,
             (),
@@ -3255,15 +3388,15 @@ class AsyncTasksRemoveProjectAccountUsers:
         resource_user_accounts: bool | None = None,
         resource_user_states: bool | None = None,
         project_account_users: bool | None = None,
-    ) -> AsyncPage[m.ProjectAccountUserTask]:
+    ) -> AsyncPage[m.RemoveProjectAccountUserTask]:
         """List accounts to remove.
 
         Accounts you have `provisioned`, `pending`, `suspended`, `on-hold` or `in-progress`
         that are no longer active in ACCESS (inactive, or removed from the project).
         Memberships central is holding in `pending-email` aren't listed unless they're
-        removed. In the `/project_account_users` shape with the person (`user`), each with a
-        `reason`: `user suspended`, `removed from project`, `allocation inactive`, or the
-        central state."""
+        removed. In the `/project_account_users` shape with the person (`user`) and the
+        project (`project`), each with a `reason`: `user suspended`, `removed from project`,
+        `allocation inactive`, or the central state."""
         return await self._c._call(
             ops.list_remove_project_account_user_tasks,
             (),
@@ -3308,7 +3441,7 @@ class AsyncTasksRemoveProjectAccountUsers:
         resource_user_accounts: bool | None = None,
         resource_user_states: bool | None = None,
         project_account_users: bool | None = None,
-    ) -> AsyncIterator[m.ProjectAccountUserTask]:
+    ) -> AsyncIterator[m.RemoveProjectAccountUserTask]:
         """List accounts to remove, yielding every record and following the next links."""
         return self._c._iter(
             ops.list_remove_project_account_user_tasks,
@@ -3354,7 +3487,7 @@ class AsyncTasksRemoveProjectAccountUsers:
         resource_user_accounts: bool | None = None,
         resource_user_states: bool | None = None,
         project_account_users: bool | None = None,
-    ) -> AsyncIterator[m.ProjectAccountUserTask]:
+    ) -> AsyncIterator[m.RemoveProjectAccountUserTask]:
         """List accounts to remove as a work queue: yield each item at most once, re-reading from the front after each batch."""
         return self._c._drain(
             ops.list_remove_project_account_user_tasks,
@@ -3410,12 +3543,13 @@ class AsyncTasksUnmappedProjects:
         additional_actions: bool | None = None,
         publications: bool | None = None,
         secondary_fields_of_science: bool | None = None,
-    ) -> AsyncPage[m.ProjectResponse]:
+    ) -> AsyncPage[m.UnmappedProjectTask]:
         """List unmapped projects.
 
         Projects you hold an account for but haven't mapped to your own project ID. Same
-        shape as `/projects`; `project_history=true` attaches each project's change history.
-        Includes inactive resources."""
+        shape as `/projects`, less `rp_project_id`, which an unmapped project does not have
+        yet; `project_history=true` attaches each project's change history. Includes
+        inactive resources."""
         return await self._c._call(
             ops.list_unmapped_project_tasks,
             (),
@@ -3466,7 +3600,7 @@ class AsyncTasksUnmappedProjects:
         additional_actions: bool | None = None,
         publications: bool | None = None,
         secondary_fields_of_science: bool | None = None,
-    ) -> AsyncIterator[m.ProjectResponse]:
+    ) -> AsyncIterator[m.UnmappedProjectTask]:
         """List unmapped projects, yielding every record and following the next links."""
         return self._c._iter(
             ops.list_unmapped_project_tasks,
@@ -3518,7 +3652,7 @@ class AsyncTasksUnmappedProjects:
         additional_actions: bool | None = None,
         publications: bool | None = None,
         secondary_fields_of_science: bool | None = None,
-    ) -> AsyncIterator[m.ProjectResponse]:
+    ) -> AsyncIterator[m.UnmappedProjectTask]:
         """List unmapped projects as a work queue: yield each item at most once, re-reading from the front after each batch."""
         return self._c._drain(
             ops.list_unmapped_project_tasks,
@@ -3578,8 +3712,8 @@ class AsyncTasksUnmappedUsers:
         """List unmapped users.
 
         People with an account on one of your resources who still lack your person ID and/or
-        a username on one or more of those resources. Same shape as `/users`, plus the
-        mappings still needed; `user_history=true` attaches each person's change history.
+        a username on one or more of those resources. Each item is the person's `/users`
+        record plus the mappings still needed, and takes the same includes as `/users`.
         Includes inactive resources."""
         return await self._c._call(
             ops.list_unmapped_user_tasks,
@@ -5451,6 +5585,7 @@ class AsyncSandbox:
     def __init__(self, client: AsyncClient) -> None:
         self._c = client
         self.events = AsyncSandboxEvents(client)
+        self.personas = AsyncSandboxPersonas(client)
         self.runs = AsyncSandboxRuns(client)
         self.scenarios = AsyncSandboxScenarios(client)
 
@@ -5753,7 +5888,7 @@ class Namespaces:
     users: AsyncUsers
 
     def _build_namespaces(self) -> None:
-        client = cast("AsyncClient", self)
+        client = _cast("AsyncClient", self)
         self.action_resources = AsyncActionResources(client)
         self.actions = AsyncActions(client)
         self.allocations = AsyncAllocations(client)

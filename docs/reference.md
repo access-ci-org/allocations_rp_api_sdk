@@ -100,6 +100,7 @@ Collections also have `iter`, and work queues also have `drain`.
 | `GET /v1/action_resources/{action_resource_id}/write-actions` | `rp.action_resources.write_actions(action_resource_id)` |  |
 | `GET /v1/project_accounts/{project_account_id}/decline-preview` | `rp.project_accounts.decline_preview(project_account_id)` |  |
 | `GET /v1/sandbox/scenarios` | `rp.sandbox.scenarios.list()` / `iter` | sandbox deployments only |
+| `GET /v1/sandbox/scenarios/{name}` | `rp.sandbox.scenarios.get(name)` | sandbox deployments only |
 | `GET /v1/sandbox/events` | `rp.sandbox.events.list()` / `iter` | sandbox deployments only |
 | `POST /v1/sandbox/runs` | `rp.sandbox.runs.create()` | sandbox deployments only |
 | `GET /v1/sandbox/runs` | `rp.sandbox.runs.list()` / `iter` | sandbox deployments only |
@@ -108,3 +109,6 @@ Collections also have `iter`, and work queues also have `drain`.
 | `DELETE /v1/sandbox/runs/{run_id}` | `rp.sandbox.runs.delete(run_id)` | sandbox deployments only |
 | `POST /v1/sandbox/runs/{run_id}/advance` | `rp.sandbox.runs.advance(run_id)` | sandbox deployments only |
 | `POST /v1/sandbox/runs/{run_id}/events` | `rp.sandbox.runs.add_event(run_id)` | sandbox deployments only |
+| `GET /v1/sandbox/personas` | `rp.sandbox.personas.list()` / `iter` | sandbox deployments only |
+| `PUT /v1/sandbox/personas/{name}` | `rp.sandbox.personas.save(name)` | sandbox deployments only |
+| `DELETE /v1/sandbox/personas/{name}` | `rp.sandbox.personas.delete(name)` | sandbox deployments only |

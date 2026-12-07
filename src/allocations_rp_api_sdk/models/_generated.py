@@ -202,30 +202,6 @@ class ActionResponse(RPModel):
     resources: list[ActionResourceResponse] | None = Field(None, title="Resources")
 
 
-class ActionTask(RPModel):
-    """
-    An action to carry out; each resource carries its own edit token.
-    """
-
-    model_config = ConfigDict(
-        extra="allow",
-    )
-    action_id: int = Field(..., title="Action Id")
-    action_type: str = Field(..., title="Action Type")
-    operation: str | None = Field(None, title="Operation")
-    """
-    What the RP must change: allocate | change_allocation | change_dates | none. Null when the action type has no mapping yet.
-    """
-    request_id: int = Field(..., title="Request Id")
-    project_id: int = Field(..., title="Project Id")
-    grant_number: str | None = Field(None, title="Grant Number")
-    rp_project_id: str | None = Field(None, title="Rp Project Id")
-    start_date: date | None = Field(None, title="Start Date")
-    end_date: date | None = Field(None, title="End Date")
-    created_at: datetime | None = Field(None, title="Created At")
-    resources: list[ActionResourceTask] | None = Field(None, title="Resources")
-
-
 class ActionType(RPModel):
     model_config = ConfigDict(
         extra="allow",
@@ -384,44 +360,6 @@ class AllocationResponse(RPModel):
     """
     The action that created the allocation.
     """
-    project_account: AllocationProjectAccountRef
-    additional_actions: list[AllocationAction] | None = Field(None, title="Additional Actions")
-    """
-    Every later action on the allocation, newest first. Present only with `additional_actions=true`.
-    """
-
-
-class AllocationTask(RPModel):
-    """
-    An allocation to set up; answer it on its allocating action.
-    """
-
-    model_config = ConfigDict(
-        extra="allow",
-    )
-    allocation_id: int = Field(..., title="Allocation Id")
-    """
-    The allocation's id.
-    """
-    request_id: int = Field(..., title="Request Id")
-    allocation_type: str | None = Field(None, title="Allocation Type")
-    project_id: int = Field(..., title="Project Id")
-    grant_number: str | None = Field(None, title="Grant Number")
-    rp_project_id: str | None = Field(None, title="Rp Project Id")
-    """
-    The RP's own id for the project; null until mapped.
-    """
-    resource_id: int = Field(..., title="Resource Id")
-    resource_name: str | None = Field(None, title="Resource Name")
-    start_date: date = Field(..., title="Start Date")
-    initial_end_date: date = Field(..., title="Initial End Date")
-    end_date: date = Field(..., title="End Date")
-    initial_allocation: float = Field(..., title="Initial Allocation")
-    current_allocation: float = Field(..., title="Current Allocation")
-    charged_amount: float = Field(..., title="Charged Amount")
-    central_state: str = Field(..., title="Central State")
-    is_current: bool = Field(..., title="Is Current")
-    allocating_action: AllocatingActionTask | None = None
     project_account: AllocationProjectAccountRef
     additional_actions: list[AllocationAction] | None = Field(None, title="Additional Actions")
     """
@@ -804,62 +742,6 @@ class ProjectAccountResponse(RPModel):
     allocations: list[AllocationInAccount] | None = Field(None, title="Allocations")
     """
     The account's allocations, newest first; present only with `allocations=true`.
-    """
-
-
-class ProjectAccountTask(RPModel):
-    """
-    An account to deactivate or reactivate.
-    """
-
-    model_config = ConfigDict(
-        extra="allow",
-    )
-    project_id: int | None = Field(None, title="Project Id")
-    rp_project_id: str | None = Field(None, title="Rp Project Id")
-    resource_id: int | None = Field(None, title="Resource Id")
-    resource_name: str | None = Field(None, title="Resource Name")
-    project_account_id: int = Field(..., title="Project Account Id")
-    central_state: str | None = Field(None, title="Central State")
-    """
-    The account's central state (project_accounts.allocation_state).
-    """
-    rp_state: str | None = Field(None, title="Rp State")
-    """
-    The RP's state for the account (project_accounts.sp_state): active | inactive | declined | on-hold | in-progress, or pending until the RP answers.
-    """
-    rp_operation: Literal["activate", "deactivate"] | str | None = Field(None, title="Rp Operation")
-    """
-    Operation acknowledged by the RP with its held/in-progress state; null for completed answers or when the intent isn't known.
-    """
-    rp_state_reason: str | None = Field(None, title="Rp State Reason")
-    rp_state_updated_at: datetime | None = Field(None, title="Rp State Updated At")
-    total_allocation: float | None = Field(None, title="Total Allocation")
-    total_charged: float | None = Field(None, title="Total Charged")
-    current_allocation: float | None = Field(None, title="Current Allocation")
-    balance: float | None = Field(None, title="Balance")
-    initial_start_date: date | None = Field(None, title="Initial Start Date")
-    current_allocation_start_date: date | None = Field(None, title="Current Allocation Start Date")
-    end_date: date | None = Field(None, title="End Date")
-    current_request_id: int | None = Field(None, title="Current Request Id")
-    """
-    The request of the account's current allocation: its active one, or its last active one when none is active.
-    """
-    allocations: list[AllocationInAccount] | None = Field(None, title="Allocations")
-    """
-    The account's allocations, newest first; present only with `allocations=true`.
-    """
-    cancel_provisioning: bool | None = Field(None, title="Cancel Provisioning")
-    """
-    Deactivations only: true when you never confirmed the account (`pending`, or `on-hold` / `in-progress` while activating). Cancel any unfinished setup, then confirm `inactive`.
-    """
-    task_since: datetime | None = Field(None, title="Task Since")
-    """
-    When this work became due: the later of the last central change (account state; membership state or removal) and your last answer. `rp_state_updated_at` is only your last answer.
-    """
-    write_revision: str | None = Field(None, title="Write Revision")
-    """
-    Send in `Expected-Revision` to `PATCH /project_accounts/{project_account_id}`; the same token as the detail's `meta.write_revision`, read in this response's snapshot.
     """
 
 
@@ -1358,6 +1240,7 @@ class RpStateException(RPModel):
     `pi_membership`: you disabled or declined the PI's account. `account_refused`: you have an account `inactive` that ACCESS has active. `account_declined` / `action_declined`: you declined it. `action_on_declined_account`: a new action arrived for an account you declined, and was recorded `declined`.
     """
     resource_id: int = Field(..., title="Resource Id")
+    resource_name: str = Field(..., title="Resource Name")
     project_id: int | None = Field(None, title="Project Id")
     project_account_id: int | None = Field(None, title="Project Account Id")
     project_account_user_id: int | None = Field(None, title="Project Account User Id")
@@ -1642,6 +1525,47 @@ class WriteMeta(RPModel):
     """
 
 
+class Persona(RPModel):
+    """
+    Who a sandbox person is. Every field is optional: a new person gets a
+    synthetic name or the ``DEFAULTS`` row for a field left out, and a
+    modified person keeps it. ``email`` and ``portal_username`` are always
+    generated, so a persona cannot set them.
+    """
+
+    model_config = ConfigDict(
+        extra="allow",
+    )
+    first_name: str | None = Field(None, title="First Name")
+    """
+    First name; a new person gets a synthetic one.
+    """
+    middle_name: str | None = Field(None, title="Middle Name")
+    """
+    Middle name; a new person has none.
+    """
+    last_name: str | None = Field(None, title="Last Name")
+    """
+    Last name; a new person gets a synthetic one.
+    """
+    country_of_residence: int | str | None = Field(None, title="Country Of Residence")
+    """
+    Country of residence: an `id` or `code` from `/v1/countries`, for example `9SZ`; a new person lives in the United States.
+    """
+    citizenships: list[int | str] | None = Field(None, title="Citizenships")
+    """
+    Citizenships, each an `id` or `code` from `/v1/countries`, for example `["9SZ", "9IR"]`; they replace the person's citizenships, and a new person has none.
+    """
+    organization: int | str | None = Field(None, title="Organization")
+    """
+    Home organization: an `id` from `/v1/organizations`, or the alias of an organization the run creates (`create_organization`); a new person's is the University of Michigan.
+    """
+    academic_status: int | str | None = Field(None, title="Academic Status")
+    """
+    Academic status: an `id` or `code` from `/v1/academic_status_codes`, for example `GS`; a new person is faculty.
+    """
+
+
 class SandboxAdvance(RPModel):
     model_config = ConfigDict(
         extra="allow",
@@ -1742,6 +1666,21 @@ class SandboxObject(RPModel):
     """
 
 
+class SandboxPersona(RPModel):
+    model_config = ConfigDict(
+        extra="allow",
+    )
+    name: str = Field(..., title="Name")
+    """
+    Name it in a run's `cast`.
+    """
+    preset: bool = Field(..., title="Preset")
+    """
+    A preset every site has; it cannot be replaced or deleted.
+    """
+    fields: Persona
+
+
 class SandboxRunCreate(RPModel):
     model_config = ConfigDict(
         extra="allow",
@@ -1765,6 +1704,10 @@ class SandboxRunCreate(RPModel):
     seed: int | None = Field(None, title="Seed")
     """
     Fixes the synthetic data; random when omitted.
+    """
+    cast: dict[str, str | Persona] | None = Field(None, title="Cast")
+    """
+    Who the people the steps create are: a person's alias (the scenario's `person_aliases`) or `*` for everyone without a key of their own, to a persona's name (`GET /sandbox/personas`) or a persona object. The run keeps a copy, so a later change to a saved persona does not reach it. Events added with `POST .../events` do not read it.
     """
 
 
@@ -1792,6 +1735,10 @@ class SandboxRunSummary(RPModel):
     """
     Same seed and steps, same synthetic names and data.
     """
+    cast: dict[str, Persona] = Field(..., title="Cast")
+    """
+    Who each person is: the persona fields each `cast` key got when the run started.
+    """
     created_at: datetime = Field(..., title="Created At")
     expires_at: datetime = Field(..., title="Expires At")
     """
@@ -1812,6 +1759,14 @@ class SandboxScenario(RPModel):
     params_schema: dict[str, Any] = Field(..., title="Params Schema")
     """
     JSON schema of the scenario's `params`.
+    """
+    person_aliases: list[str] = Field(..., title="Person Aliases")
+    """
+    The people the scenario creates, by alias: the keys a run's `cast` takes, besides `*`. The list gives them for the default `params`.
+    """
+    organization_aliases: list[str] = Field(..., title="Organization Aliases")
+    """
+    The organizations the scenario creates, by alias: a cast persona's `organization` may name one created before its person.
     """
 
 
@@ -1908,15 +1863,6 @@ class ActionCollection(RPModel):
     links: PageLinks
 
 
-class ActionTaskCollection(RPModel):
-    model_config = ConfigDict(
-        extra="allow",
-    )
-    data: list[ActionTask] = Field(..., title="Data")
-    pagination: Pagination
-    links: PageLinks
-
-
 class ActionTypeCollection(RPModel):
     model_config = ConfigDict(
         extra="allow",
@@ -1931,15 +1877,6 @@ class AllocationCollection(RPModel):
         extra="allow",
     )
     data: list[AllocationResponse] = Field(..., title="Data")
-    pagination: Pagination
-    links: PageLinks
-
-
-class AllocationTaskCollection(RPModel):
-    model_config = ConfigDict(
-        extra="allow",
-    )
-    data: list[AllocationTask] = Field(..., title="Data")
     pagination: Pagination
     links: PageLinks
 
@@ -2021,15 +1958,6 @@ class ProjectAccountCollection(RPModel):
         extra="allow",
     )
     data: list[ProjectAccountResponse] = Field(..., title="Data")
-    pagination: Pagination
-    links: PageLinks
-
-
-class ProjectAccountTaskCollection(RPModel):
-    model_config = ConfigDict(
-        extra="allow",
-    )
-    data: list[ProjectAccountTask] = Field(..., title="Data")
     pagination: Pagination
     links: PageLinks
 
@@ -2358,6 +2286,31 @@ class ProjectAccountInProject(RPModel):
     )
 
 
+class ProjectInTask(RPModel):
+    """
+    The project a task is about, in the `/projects` shape without the
+    `/projects` includes, which task queues do not take.
+    """
+
+    model_config = ConfigDict(
+        extra="allow",
+    )
+    project_id: int = Field(..., title="Project Id")
+    notification_version: int = Field(..., title="Notification Version")
+    """
+    Project revision to send when acknowledging a modified-project notification.
+    """
+    grant_number: str | None = Field(None, title="Grant Number")
+    title: str | None = Field(None, title="Title")
+    abstract: str | None = Field(None, title="Abstract")
+    grant_type: str | None = Field(None, title="Grant Type")
+    publications_verification_date: datetime | None = Field(None, title="Publications Verification Date")
+    pi: PIRef | None = None
+    organization: OrganizationRef | None = None
+    primary_field_of_science: FieldOfScienceRef | None = None
+    rp_project_id: str | None = Field(None, title="Rp Project Id")
+
+
 class PublicationResponse(RPModel):
     model_config = ConfigDict(
         extra="allow",
@@ -2436,6 +2389,37 @@ class ResourceUserSummaryResponse(RPModel):
     resources: list[UserResourceEntry] | None = Field(None, title="Resources")
 
 
+class UnmappedProjectTask(RPModel):
+    """
+    A project you have not mapped: the `/projects` shape, less the
+    `rp_project_id` it does not have yet.
+    """
+
+    model_config = ConfigDict(
+        extra="allow",
+    )
+    project_id: int = Field(..., title="Project Id")
+    notification_version: int = Field(..., title="Notification Version")
+    """
+    Project revision to send when acknowledging a modified-project notification.
+    """
+    grant_number: str | None = Field(None, title="Grant Number")
+    title: str | None = Field(None, title="Title")
+    abstract: str | None = Field(None, title="Abstract")
+    grant_type: str | None = Field(None, title="Grant Type")
+    publications_verification_date: datetime | None = Field(None, title="Publications Verification Date")
+    pi: PIRef | None = None
+    organization: OrganizationRef | None = None
+    primary_field_of_science: FieldOfScienceRef | None = None
+    secondary_fields_of_science: list[FieldOfScienceRef] | None = Field(
+        None, title="Secondary Fields Of Science"
+    )
+    history: list[ProjectHistoryEntry] | None = Field(None, title="History")
+    project_users: list[ProjectUserInProject] | None = Field(None, title="Project Users")
+    project_accounts: list[ProjectAccountInProject] | None = Field(None, title="Project Accounts")
+    publications: list[PublicationResponse] | None = Field(None, title="Publications")
+
+
 class UnmappedUserResponse(RPModel):
     model_config = ConfigDict(
         extra="allow",
@@ -2464,7 +2448,7 @@ class UnmappedUserResponse(RPModel):
     """
     citizenships: list[CountryRef] | None = Field(None, title="Citizenships")
     """
-    The person's countries of citizenship; present only with `citizenships=true`.
+    The person's countries of citizenship. Present by default when ACCESS has cleared your site to receive citizenship (`send_citizenship`), otherwise only with `citizenships=true`.
     """
     history: list[UserHistoryEntry] | None = Field(None, title="History")
     resource_user_accounts: list[ResourceUserAccount] | None = Field(None, title="Resource User Accounts")
@@ -2507,7 +2491,7 @@ class UserDetailResponse(RPModel):
     """
     citizenships: list[CountryRef] | None = Field(None, title="Citizenships")
     """
-    The person's countries of citizenship; present only with `citizenships=true`.
+    The person's countries of citizenship. Present by default when ACCESS has cleared your site to receive citizenship (`send_citizenship`), otherwise only with `citizenships=true`.
     """
     history: list[UserHistoryEntry] | None = Field(None, title="History")
     resource_user_accounts: list[ResourceUserAccount] | None = Field(None, title="Resource User Accounts")
@@ -2546,7 +2530,7 @@ class UserResponse(RPModel):
     """
     citizenships: list[CountryRef] | None = Field(None, title="Citizenships")
     """
-    The person's countries of citizenship; present only with `citizenships=true`.
+    The person's countries of citizenship. Present by default when ACCESS has cleared your site to receive citizenship (`send_citizenship`), otherwise only with `citizenships=true`.
     """
     history: list[UserHistoryEntry] | None = Field(None, title="History")
     resource_user_accounts: list[ResourceUserAccount] | None = Field(None, title="Resource User Accounts")
@@ -2562,6 +2546,15 @@ class SandboxEventCollection(RPModel):
         extra="allow",
     )
     data: list[SandboxEvent] = Field(..., title="Data")
+    pagination: Pagination
+    links: PageLinks
+
+
+class SandboxPersonaCollection(RPModel):
+    model_config = ConfigDict(
+        extra="allow",
+    )
+    data: list[SandboxPersona] = Field(..., title="Data")
     pagination: Pagination
     links: PageLinks
 
@@ -2589,6 +2582,20 @@ class SandboxDeletedDocument(RPModel):
         extra="allow",
     )
     data: SandboxDeleted
+
+
+class SandboxPersonaDocument(RPModel):
+    model_config = ConfigDict(
+        extra="allow",
+    )
+    data: SandboxPersona
+
+
+class SandboxScenarioDocument(RPModel):
+    model_config = ConfigDict(
+        extra="allow",
+    )
+    data: SandboxScenario
 
 
 class SandboxSiteDocument(RPModel):
@@ -2656,6 +2663,87 @@ class SandboxStep(RPModel):
     """
 
 
+class ActionTask(RPModel):
+    """
+    An action to carry out; each resource carries its own edit token.
+    """
+
+    model_config = ConfigDict(
+        extra="allow",
+    )
+    action_id: int = Field(..., title="Action Id")
+    action_type: str = Field(..., title="Action Type")
+    operation: str | None = Field(None, title="Operation")
+    """
+    What the RP must change: allocate | change_allocation | change_dates | none. Null when the action type has no mapping yet.
+    """
+    request_id: int = Field(..., title="Request Id")
+    project_id: int = Field(..., title="Project Id")
+    start_date: date | None = Field(None, title="Start Date")
+    end_date: date | None = Field(None, title="End Date")
+    created_at: datetime | None = Field(None, title="Created At")
+    resources: list[ActionResourceTask] | None = Field(None, title="Resources")
+    project: ProjectInTask | None = None
+    """
+    The project, in the `/projects` shape.
+    """
+
+
+class AllocationTask(RPModel):
+    """
+    An allocation to set up; answer it on its allocating action.
+    """
+
+    model_config = ConfigDict(
+        extra="allow",
+    )
+    allocation_id: int = Field(..., title="Allocation Id")
+    """
+    The allocation's id.
+    """
+    request_id: int = Field(..., title="Request Id")
+    allocation_type: str | None = Field(None, title="Allocation Type")
+    project_id: int = Field(..., title="Project Id")
+    resource_id: int = Field(..., title="Resource Id")
+    resource_name: str | None = Field(None, title="Resource Name")
+    start_date: date = Field(..., title="Start Date")
+    initial_end_date: date = Field(..., title="Initial End Date")
+    end_date: date = Field(..., title="End Date")
+    initial_allocation: float = Field(..., title="Initial Allocation")
+    current_allocation: float = Field(..., title="Current Allocation")
+    charged_amount: float = Field(..., title="Charged Amount")
+    central_state: str = Field(..., title="Central State")
+    is_current: bool = Field(..., title="Is Current")
+    allocating_action: AllocatingActionTask | None = None
+    project_account: AllocationProjectAccountRef
+    additional_actions: list[AllocationAction] | None = Field(None, title="Additional Actions")
+    """
+    Every later action on the allocation, newest first. Present only with `additional_actions=true`.
+    """
+    project: ProjectInTask | None = None
+    """
+    The project, in the `/projects` shape.
+    """
+
+
+class ActionTaskCollection(RPModel):
+    model_config = ConfigDict(
+        extra="allow",
+    )
+    data: list[ActionTask] = Field(..., title="Data")
+    pagination: Pagination
+    links: PageLinks
+
+
+class AllocationTaskCollection(RPModel):
+    model_config = ConfigDict(
+        extra="allow",
+    )
+    data: list[AllocationTask] = Field(..., title="Data")
+    pagination: Pagination
+    links: PageLinks
+
+
 class PublicationCollection(RPModel):
     model_config = ConfigDict(
         extra="allow",
@@ -2670,6 +2758,15 @@ class ResourceUserSummaryCollection(RPModel):
         extra="allow",
     )
     data: list[ResourceUserSummaryResponse] = Field(..., title="Data")
+    pagination: Pagination
+    links: PageLinks
+
+
+class UnmappedProjectTaskCollection(RPModel):
+    model_config = ConfigDict(
+        extra="allow",
+    )
+    data: list[UnmappedProjectTask] = Field(..., title="Data")
     pagination: Pagination
     links: PageLinks
 
@@ -2690,6 +2787,66 @@ class UserCollection(RPModel):
     data: list[UserResponse] = Field(..., title="Data")
     pagination: Pagination
     links: PageLinks
+
+
+class DeactivateProjectAccountTask(RPModel):
+    """
+    An account to deactivate: the reactivate shape, with whether you ever
+    confirmed it.
+    """
+
+    model_config = ConfigDict(
+        extra="allow",
+    )
+    project_id: int | None = Field(None, title="Project Id")
+    resource_id: int | None = Field(None, title="Resource Id")
+    resource_name: str | None = Field(None, title="Resource Name")
+    project_account_id: int = Field(..., title="Project Account Id")
+    central_state: str | None = Field(None, title="Central State")
+    """
+    The account's central state (project_accounts.allocation_state).
+    """
+    rp_state: str | None = Field(None, title="Rp State")
+    """
+    The RP's state for the account (project_accounts.sp_state): active | inactive | declined | on-hold | in-progress, or pending until the RP answers.
+    """
+    rp_operation: Literal["activate", "deactivate"] | str | None = Field(None, title="Rp Operation")
+    """
+    Operation acknowledged by the RP with its held/in-progress state; null for completed answers or when the intent isn't known.
+    """
+    rp_state_reason: str | None = Field(None, title="Rp State Reason")
+    rp_state_updated_at: datetime | None = Field(None, title="Rp State Updated At")
+    total_allocation: float | None = Field(None, title="Total Allocation")
+    total_charged: float | None = Field(None, title="Total Charged")
+    current_allocation: float | None = Field(None, title="Current Allocation")
+    balance: float | None = Field(None, title="Balance")
+    initial_start_date: date | None = Field(None, title="Initial Start Date")
+    current_allocation_start_date: date | None = Field(None, title="Current Allocation Start Date")
+    end_date: date | None = Field(None, title="End Date")
+    current_request_id: int | None = Field(None, title="Current Request Id")
+    """
+    The request of the account's current allocation: its active one, or its last active one when none is active.
+    """
+    allocations: list[AllocationInAccount] | None = Field(None, title="Allocations")
+    """
+    The account's allocations, newest first; present only with `allocations=true`.
+    """
+    project: ProjectInTask | None = None
+    """
+    The project, in the `/projects` shape.
+    """
+    task_since: datetime | None = Field(None, title="Task Since")
+    """
+    When this work became due: the later of the last central change (account state; membership state or removal) and your last answer. `rp_state_updated_at` is only your last answer.
+    """
+    write_revision: str | None = Field(None, title="Write Revision")
+    """
+    Send in `Expected-Revision` to `PATCH /project_accounts/{project_account_id}`; the same token as the detail's `meta.write_revision`, read in this response's snapshot.
+    """
+    cancel_provisioning: bool | None = Field(None, title="Cancel Provisioning")
+    """
+    True when you never confirmed the account (`pending`, or `on-hold` / `in-progress` while activating). Cancel any unfinished setup, then confirm `inactive`.
+    """
 
 
 class PublicationDocument(RPModel):
@@ -2780,7 +2937,7 @@ class ModifiedUserNotification(RPModel):
     """
     citizenships: list[CountryRef] | None = Field(None, title="Citizenships")
     """
-    The person's countries of citizenship; present only with `citizenships=true`.
+    The person's countries of citizenship. Present by default when ACCESS has cleared your site to receive citizenship (`send_citizenship`), otherwise only with `citizenships=true`.
     """
     history: list[UserHistoryEntry] | None = Field(None, title="History")
     resource_user_accounts: list[ResourceUserAccount] | None = Field(None, title="Resource User Accounts")
@@ -2791,9 +2948,65 @@ class ModifiedUserNotification(RPModel):
     project_account_users: list[ProjectAccountUserInUser] | None = Field(None, title="Project Account Users")
 
 
+class ProjectAccountTask(RPModel):
+    """
+    An account to reactivate.
+    """
+
+    model_config = ConfigDict(
+        extra="allow",
+    )
+    project_id: int | None = Field(None, title="Project Id")
+    resource_id: int | None = Field(None, title="Resource Id")
+    resource_name: str | None = Field(None, title="Resource Name")
+    project_account_id: int = Field(..., title="Project Account Id")
+    central_state: str | None = Field(None, title="Central State")
+    """
+    The account's central state (project_accounts.allocation_state).
+    """
+    rp_state: str | None = Field(None, title="Rp State")
+    """
+    The RP's state for the account (project_accounts.sp_state): active | inactive | declined | on-hold | in-progress, or pending until the RP answers.
+    """
+    rp_operation: Literal["activate", "deactivate"] | str | None = Field(None, title="Rp Operation")
+    """
+    Operation acknowledged by the RP with its held/in-progress state; null for completed answers or when the intent isn't known.
+    """
+    rp_state_reason: str | None = Field(None, title="Rp State Reason")
+    rp_state_updated_at: datetime | None = Field(None, title="Rp State Updated At")
+    total_allocation: float | None = Field(None, title="Total Allocation")
+    total_charged: float | None = Field(None, title="Total Charged")
+    current_allocation: float | None = Field(None, title="Current Allocation")
+    balance: float | None = Field(None, title="Balance")
+    initial_start_date: date | None = Field(None, title="Initial Start Date")
+    current_allocation_start_date: date | None = Field(None, title="Current Allocation Start Date")
+    end_date: date | None = Field(None, title="End Date")
+    current_request_id: int | None = Field(None, title="Current Request Id")
+    """
+    The request of the account's current allocation: its active one, or its last active one when none is active.
+    """
+    allocations: list[AllocationInAccount] | None = Field(None, title="Allocations")
+    """
+    The account's allocations, newest first; present only with `allocations=true`.
+    """
+    project: ProjectInTask | None = None
+    """
+    The project, in the `/projects` shape.
+    """
+    task_since: datetime | None = Field(None, title="Task Since")
+    """
+    When this work became due: the later of the last central change (account state; membership state or removal) and your last answer. `rp_state_updated_at` is only your last answer.
+    """
+    write_revision: str | None = Field(None, title="Write Revision")
+    """
+    Send in `Expected-Revision` to `PATCH /project_accounts/{project_account_id}`; the same token as the detail's `meta.write_revision`, read in this response's snapshot.
+    """
+
+
 class ProjectAccountUserTask(RPModel):
     """
-    A membership to add or remove, with the person in the `/users` shape.
+    A membership to add, with the person in the `/users` shape and the
+    project in the `/projects` shape.
     """
 
     model_config = ConfigDict(
@@ -2804,16 +3017,7 @@ class ProjectAccountUserTask(RPModel):
     person_id: int | None = Field(None, title="Person Id")
     project_account_user_id: int = Field(..., title="Project Account User Id")
     project_account_id: int | None = Field(None, title="Project Account Id")
-    grant_number: str | None = Field(None, title="Grant Number")
-    rp_project_id: str | None = Field(None, title="Rp Project Id")
-    """
-    The RP's own id for the project; null until mapped.
-    """
-    project_title: str | None = Field(None, title="Project Title")
     resource_name: str | None = Field(None, title="Resource Name")
-    first_name: str | None = Field(None, title="First Name")
-    last_name: str | None = Field(None, title="Last Name")
-    central_username: str | None = Field(None, title="Central Username")
     role_type: str | None = Field(None, title="Role Type")
     central_state: str | None = Field(None, title="Central State")
     """
@@ -2835,17 +3039,13 @@ class ProjectAccountUserTask(RPModel):
     rp_state_updated_at: datetime | None = Field(None, title="Rp State Updated At")
     total_charged: float | None = Field(None, title="Total Charged")
     current_allocation_charged: float | None = Field(None, title="Current Allocation Charged")
-    reason: str | None = Field(None, title="Reason")
-    """
-    Removals only: why the account should go -- `user suspended`, `removed from project`, `allocation inactive`, or the central state.
-    """
-    cancel_provisioning: bool | None = Field(None, title="Cancel Provisioning")
-    """
-    Removals only: true when you never confirmed the account (`pending`, or `on-hold` / `in-progress` while provisioning). Cancel any unfinished provisioning, disable any partial account, then confirm `disabled`.
-    """
     user: UserResponse | None = None
     """
     The person, in the `/users` shape.
+    """
+    project: ProjectInTask | None = None
+    """
+    The project, in the `/projects` shape.
     """
     task_since: datetime | None = Field(None, title="Task Since")
     """
@@ -2882,6 +3082,68 @@ class ProjectResponse(RPModel):
     project_users: list[ProjectUserInProject] | None = Field(None, title="Project Users")
     project_accounts: list[ProjectAccountInProject] | None = Field(None, title="Project Accounts")
     publications: list[PublicationResponse] | None = Field(None, title="Publications")
+
+
+class RemoveProjectAccountUserTask(RPModel):
+    """
+    A membership to remove: the add shape, with why and whether you ever
+    confirmed it.
+    """
+
+    model_config = ConfigDict(
+        extra="allow",
+    )
+    project_id: int | None = Field(None, title="Project Id")
+    resource_id: int | None = Field(None, title="Resource Id")
+    person_id: int | None = Field(None, title="Person Id")
+    project_account_user_id: int = Field(..., title="Project Account User Id")
+    project_account_id: int | None = Field(None, title="Project Account Id")
+    resource_name: str | None = Field(None, title="Resource Name")
+    role_type: str | None = Field(None, title="Role Type")
+    central_state: str | None = Field(None, title="Central State")
+    """
+    The central state (project_account_users.user_account_state).
+    """
+    is_removed: bool | None = Field(None, title="Is Removed")
+    """
+    Removed from the project, as opposed to inactive because the allocation expired or ran out.
+    """
+    rp_state: str | None = Field(None, title="Rp State")
+    """
+    The RP's state: provisioned | disabled | declined | on-hold | in-progress | suspended, or pending until the RP answers.
+    """
+    rp_state_reason: str | None = Field(None, title="Rp State Reason")
+    rp_operation: Literal["provision", "disable"] | str | None = Field(None, title="Rp Operation")
+    """
+    Operation acknowledged by the RP with its held/in-progress state; null for completed answers or when the intent isn't known.
+    """
+    rp_state_updated_at: datetime | None = Field(None, title="Rp State Updated At")
+    total_charged: float | None = Field(None, title="Total Charged")
+    current_allocation_charged: float | None = Field(None, title="Current Allocation Charged")
+    user: UserResponse | None = None
+    """
+    The person, in the `/users` shape.
+    """
+    project: ProjectInTask | None = None
+    """
+    The project, in the `/projects` shape.
+    """
+    task_since: datetime | None = Field(None, title="Task Since")
+    """
+    When this work became due: the later of the last central change (account state; membership state or removal) and your last answer. `rp_state_updated_at` is only your last answer.
+    """
+    write_revision: str | None = Field(None, title="Write Revision")
+    """
+    Send in `Expected-Revision` to `PATCH /project_account_users/{project_account_user_id}`; the same token as the detail's `meta.write_revision`, read in this response's snapshot.
+    """
+    reason: str | None = Field(None, title="Reason")
+    """
+    Why the account should go: `user suspended`, `removed from project`, `allocation inactive`, or the central state.
+    """
+    cancel_provisioning: bool | None = Field(None, title="Cancel Provisioning")
+    """
+    True when you never confirmed the account (`pending`, or `on-hold` / `in-progress` while provisioning). Cancel any unfinished provisioning, disable any partial account, then confirm `disabled`.
+    """
 
 
 class SuspendedUserNotification(RPModel):
@@ -2931,6 +3193,15 @@ class SandboxRun(RPModel):
     timeline: list[SandboxTimelineEntry] = Field(..., title="Timeline")
 
 
+class DeactivateProjectAccountTaskCollection(RPModel):
+    model_config = ConfigDict(
+        extra="allow",
+    )
+    data: list[DeactivateProjectAccountTask] = Field(..., title="Data")
+    pagination: Pagination
+    links: PageLinks
+
+
 class MergedUserNotificationCollection(RPModel):
     model_config = ConfigDict(
         extra="allow",
@@ -2949,6 +3220,15 @@ class ModifiedUserNotificationCollection(RPModel):
     links: PageLinks
 
 
+class ProjectAccountTaskCollection(RPModel):
+    model_config = ConfigDict(
+        extra="allow",
+    )
+    data: list[ProjectAccountTask] = Field(..., title="Data")
+    pagination: Pagination
+    links: PageLinks
+
+
 class ProjectAccountUserTaskCollection(RPModel):
     model_config = ConfigDict(
         extra="allow",
@@ -2963,6 +3243,15 @@ class ProjectCollection(RPModel):
         extra="allow",
     )
     data: list[ProjectResponse] = Field(..., title="Data")
+    pagination: Pagination
+    links: PageLinks
+
+
+class RemoveProjectAccountUserTaskCollection(RPModel):
+    model_config = ConfigDict(
+        extra="allow",
+    )
+    data: list[RemoveProjectAccountUserTask] = Field(..., title="Data")
     pagination: Pagination
     links: PageLinks
 
