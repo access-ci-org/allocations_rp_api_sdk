@@ -41,7 +41,7 @@ RESERVED = {"self", "expected_revision", "idempotency_key", "notification_versio
 GENERATED_GLOBALS = {
     "ops", "m", "date", "datetime", "Any", "Dict", "List", "Literal", "Union", "Iterator", "AsyncIterator",
     "TYPE_CHECKING", "RPModel", "Page", "AsyncPage", "Revision", "DEFAULT_LIMIT", "NOT_GIVEN", "DefaultLimit",
-    "NotGiven", "Client", "AsyncClient", "cast",
+    "NotGiven", "Client", "AsyncClient", "_cast",
 }
 
 
@@ -422,7 +422,8 @@ def render_resources(ops: List[Op], is_async: bool) -> str:
         "from __future__ import annotations",
         "",
         "from datetime import date, datetime",
-        "from typing import TYPE_CHECKING, Any, " + ("AsyncIterator" if is_async else "Iterator") + ", Dict, List, Literal, cast",
+        "from typing import TYPE_CHECKING, Any, " + ("AsyncIterator" if is_async else "Iterator") + ", Dict, List, Literal",
+        "from typing import cast as _cast",
         "",
         "from .. import _operations as ops",
         "from .. import models as m",
@@ -460,7 +461,7 @@ def render_resources(ops: List[Op], is_async: bool) -> str:
         out.append(f"    {root}: {class_name((root,), is_async)}")
     out.append("")
     out.append("    def _build_namespaces(self) -> None:")
-    out.append(f'        client = cast("{prefix}", self)')
+    out.append(f'        client = _cast("{prefix}", self)')
     for (root,) in roots:
         out.append(f"        self.{root} = {class_name((root,), is_async)}(client)")
     out.append("")

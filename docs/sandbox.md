@@ -30,6 +30,19 @@ play. Runs are limited per site (`too_many_runs`, 409) and by size
 (`scenario_too_large`, 422; an oversized body is 413), and expire. Delete the
 runs a test creates.
 
+A run's `cast` decides who the people its steps create are. It maps a person's
+alias, or `*` for everyone else, to a persona name or a persona dict.
+`sandbox.scenarios.get(name)` lists a scenario's aliases in `person_aliases`.
+`sandbox.personas.list()` lists your site's saved personas and the presets.
+`sandbox.personas.save(name, ...)` creates or replaces one, and
+`sandbox.personas.delete(name)` removes it. A run keeps its own copy of each
+persona, so a later save does not change it.
+
+```python
+rp.sandbox.personas.save("abroad", country_of_residence="9IR", citizenships=["9IR"])
+rp.sandbox.runs.create(scenario="new_project", cast={"*": "abroad"})
+```
+
 To run the SDK's opt-in integration tests against one:
 
 ```sh

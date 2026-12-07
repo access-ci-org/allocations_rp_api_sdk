@@ -22,4 +22,4 @@ uv run python -c "import json; from main import create_app; print(json.dumps(cre
 
 Then `uv run python scripts/generate.py` here.
 
-Snapshot taken from rp_api `778edae`; API `info.version` 0.1.0.
+Snapshot taken from rp_api `6b98298`; API `info.version` 0.1.0.

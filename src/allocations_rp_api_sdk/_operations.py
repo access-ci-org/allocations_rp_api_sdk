@@ -596,7 +596,7 @@ list_unmapped_project_tasks = QueueOperation(
     body=Body.NONE,
     revision=None,
     kind=Kind.COLLECTION,
-    model=m.ProjectResponse,
+    model=m.UnmappedProjectTask,
     history_params=frozenset({"project_history"}),
     drain_key=("project_id",),
 )
@@ -632,7 +632,7 @@ list_deactivate_project_account_tasks = QueueOperation(
     body=Body.NONE,
     revision=None,
     kind=Kind.COLLECTION,
-    model=m.ProjectAccountTask,
+    model=m.DeactivateProjectAccountTask,
     history_params=frozenset(),
     drain_key=("project_account_id",),
 )
@@ -680,7 +680,7 @@ list_remove_project_account_user_tasks = QueueOperation(
     body=Body.NONE,
     revision=None,
     kind=Kind.COLLECTION,
-    model=m.ProjectAccountUserTask,
+    model=m.RemoveProjectAccountUserTask,
     history_params=frozenset({"user_history"}),
     drain_key=("project_account_user_id",),
 )
@@ -1059,6 +1059,17 @@ list_sandbox_scenarios = Operation(
     model=m.SandboxScenario,
     history_params=frozenset(),
 )
+get_sandbox_scenario = Operation(
+    id="get_sandbox_scenario",
+    method="GET",
+    path="/v1/sandbox/scenarios/{name}",
+    path_params=("name",),
+    body=Body.NONE,
+    revision=None,
+    kind=Kind.DOCUMENT,
+    model=m.SandboxScenario,
+    history_params=frozenset(),
+)
 list_sandbox_events = Operation(
     id="list_sandbox_events",
     method="GET",
@@ -1145,6 +1156,39 @@ add_sandbox_run_event = Operation(
     revision=None,
     kind=Kind.DOCUMENT,
     model=m.SandboxEventResult,
+    history_params=frozenset(),
+)
+list_sandbox_personas = Operation(
+    id="list_sandbox_personas",
+    method="GET",
+    path="/v1/sandbox/personas",
+    path_params=(),
+    body=Body.NONE,
+    revision=None,
+    kind=Kind.COLLECTION,
+    model=m.SandboxPersona,
+    history_params=frozenset(),
+)
+save_sandbox_persona = Operation(
+    id="save_sandbox_persona",
+    method="PUT",
+    path="/v1/sandbox/personas/{name}",
+    path_params=("name",),
+    body=Body.REQUIRED,
+    revision=None,
+    kind=Kind.DOCUMENT,
+    model=m.SandboxPersona,
+    history_params=frozenset(),
+)
+delete_sandbox_persona = Operation(
+    id="delete_sandbox_persona",
+    method="DELETE",
+    path="/v1/sandbox/personas/{name}",
+    path_params=("name",),
+    body=Body.NONE,
+    revision=None,
+    kind=Kind.DOCUMENT,
+    model=m.SandboxPersona,
     history_params=frozenset(),
 )
 
@@ -1242,6 +1286,7 @@ OPERATIONS = {
     "get_action_resource_write_actions": get_action_resource_write_actions,
     "get_project_account_decline_preview": get_project_account_decline_preview,
     "list_sandbox_scenarios": list_sandbox_scenarios,
+    "get_sandbox_scenario": get_sandbox_scenario,
     "list_sandbox_events": list_sandbox_events,
     "create_sandbox_run": create_sandbox_run,
     "list_sandbox_runs": list_sandbox_runs,
@@ -1250,4 +1295,7 @@ OPERATIONS = {
     "delete_sandbox_run": delete_sandbox_run,
     "advance_sandbox_run": advance_sandbox_run,
     "add_sandbox_run_event": add_sandbox_run_event,
+    "list_sandbox_personas": list_sandbox_personas,
+    "save_sandbox_persona": save_sandbox_persona,
+    "delete_sandbox_persona": delete_sandbox_persona,
 }
