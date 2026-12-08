@@ -25,7 +25,7 @@ classifiers = [
 ]
 authors = [{ name = "ACCESS Allocations team" }]
 dependencies = [
-    "httpx>=0.28",
+    "httpx>=0.28,<1",
     "pydantic>=2.7",
 ]
 
