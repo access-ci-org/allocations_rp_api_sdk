@@ -1,6 +1,6 @@
 name: Publish
 
-# Pushing a tag like v0.1.0b1 builds the distributions and uploads them to TestPyPI
+# Pushing a tag like v0.1.0b1 builds the distributions and uploads them to TestPyPI, then PyPI,
 # through Trusted Publishing: no API token is stored anywhere.
 on:
   push:
@@ -50,3 +50,21 @@ jobs:
       - uses: pypa/gh-action-pypi-publish@release/v1
         with:
           repository-url: https://test.pypi.org/legacy/
+
+  pypi:
+    name: Upload to PyPI
+    # The same files go to PyPI only after TestPyPI has accepted them.
+    needs: testpypi
+    runs-on: ubuntu-latest
+    # Add required reviewers to this environment in the repository settings to approve each release by hand.
+    environment:
+      name: pypi
+      url: https://pypi.org/project/access-allocations-rp-api-sdk/
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist/
+      - uses: pypa/gh-action-pypi-publish@release/v1
